@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PRISM PULSE — Neon Synthwave Geometry Runner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-left">
+          <div class="hud-badge" id="hud-level-name">NEON HORIZON</div>
+          <div class="hud-badge practice-badge hidden" id="hud-practice-badge">PRACTICE</div>
+          <div class="hud-badge spider-badge hidden" id="hud-mode-badge">SPIDER</div>
+          <div class="hud-badge mirror-badge hidden" id="hud-mirror-badge">◀ L</div>
+          <div class="hud-badge gravity-badge hidden" id="hud-gravity-badge">FLIP ▲</div>
+          <div class="hud-badge speed-badge hidden" id="hud-speed-badge">2x FAST</div>
+          <div class="hud-stat">ATTEMPT <span id="hud-attempt">1</span></div>
+        </div>
+
+        <div class="progress-wrapper">
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+            <div class="checkpoint-markers" id="checkpoint-markers"></div>
+          </div>
+          <span class="progress-text" id="progress-text">0%</span>
+        </div>
+
+        <div class="hud-right">
+          <div class="hud-stat coin-stat" id="hud-coins-wrap" title="Secret Prism Coins">
+            <span class="hud-coin" data-coin="0">★</span>
+            <span class="hud-coin" data-coin="1">★</span>
+            <span class="hud-coin" data-coin="2">★</span>
+          </div>
+          <div class="hud-stat ring-stat" id="hud-rings-wrap" title="Jump Rings Chained">
+            <span class="ring-dot"></span> <span id="hud-rings">0</span>
+          </div>
+          <button class="icon-btn hidden" id="btn-checkpoint-add" title="Drop Checkpoint (C)">◆+</button>
+          <button class="icon-btn hidden" id="btn-checkpoint-del" title="Remove Last Checkpoint (X)">◆−</button>
+          <button class="icon-btn ghost-toggle-btn" id="btn-hud-ghost" title="Toggle Ghost Guide (G)">👻</button>
+          <button class="icon-btn" id="btn-mute" title="Toggle Audio (M)">🔊</button>
+          <button class="icon-btn" id="btn-pause" title="Pause (Esc)">❚❚</button>
+        </div>
+      </div>
+
+      <div class="hud-hint" id="hud-hint"></div>
+    </div>
+
+    <!-- Main Menu / Level Select -->
+    <div id="menu-overlay" class="overlay">
+      <div class="menu-panel">
+        <div class="logo-block">
+          <div class="logo-kicker">NEON SYNTHWAVE GEOMETRY RUNNER</div>
+          <h1 class="game-title">PRISM <span>PULSE</span></h1>
+          <p class="subtitle">Leap over pointed hazards, ride neon squares, launch off speed changes into chain jumps, and warp floor-to-ceiling in Spider Mode.</p>
+        </div>
+
+        <div class="mode-row">
+          <div class="mode-toggle" role="group" aria-label="Game Mode">
+            <button class="mode-btn active" id="mode-normal" data-mode="normal">
+              <span class="mode-title">NORMAL MODE</span>
+              <span class="mode-sub">Color-gate checkpoints • Best % saved</span>
+            </button>
+            <button class="mode-btn" id="mode-practice" data-mode="practice">
+              <span class="mode-title">PRACTICE MODE</span>
+              <span class="mode-sub">Auto &amp; manual checkpoints (C / X)</span>
+            </button>
+            <button class="mode-btn ghost-mode-btn active" id="btn-menu-ghost" type="button" title="Toggle Ghost Guide (G)">
+              <span class="mode-title" id="menu-ghost-title">👻 GHOST: ON</span>
+              <span class="mode-sub">Best-run guide line</span>
+            </button>
+          </div>
+
+          <div class="skin-selector" aria-label="Player Shape Skin">
+            <div class="skin-header">
+              <span class="skin-label">AVATAR</span>
+              <span class="coin-total" id="menu-coin-total" title="Total Secret Prism Coins">★ 0/12</span>
+            </div>
+            <div class="skin-buttons" id="skin-buttons">
+              <button class="skin-btn active" data-skin="0" title="Prism Core"></button>
+              <button class="skin-btn" data-skin="1" title="Cyber Cross"></button>
+              <button class="skin-btn" data-skin="2" title="Neon Diamond"></button>
+              <button class="skin-btn" data-skin="3" title="Pulse Circuit"></button>
+              <button class="skin-btn" data-skin="4" title="Solar Prism (3 Coins)"></button>
+              <button class="skin-btn" data-skin="5" title="Arachnid Prime (6 Coins)"></button>
+              <button class="skin-btn" data-skin="6" title="Mirror Orb (9 Coins)"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="levels-grid" id="levels-grid">
+          <!-- Populated dynamically from levels.js -->
+        </div>
+
+        <div class="legend-bar">
+          <div class="legend-item">
+            <span class="legend-icon icon-spike"></span>
+            <span><strong>Pointed Shapes</strong> — Instant Crash</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-icon icon-square"></span>
+            <span><strong>Squares</strong> — Safe to Land On</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-icon icon-circle"></span>
+            <span><strong>Circles &amp; Speed Pads</strong> — Chain Mid-Air Jumps</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-icon icon-spider"></span>
+            <span><strong>Spider / Wave / Ball / Swing</strong> — Warp, Glide, Roll &amp; Flip</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-icon icon-mirror">↔</span>
+            <span><strong>R ↔ L Portals</strong> — Mirror Gameplay Direction</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-icon icon-coin">★</span>
+            <span><strong>3 Prism Coins</strong> — Unlock Skins</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-icon icon-keys">SPACE / CLICK</span>
+            <span>Jump, Warp, or Hold Wave</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-overlay" class="overlay hidden">
+      <div class="modal-card">
+        <div class="modal-kicker">PAUSED</div>
+        <h2 id="pause-level-title">NEON HORIZON</h2>
+        <div class="modal-stats">
+          <div><span>PROGRESS</span><strong id="pause-progress">0%</strong></div>
+          <div><span>ATTEMPT</span><strong id="pause-attempt">1</strong></div>
+          <div><span>MODE</span><strong id="pause-mode">NORMAL</strong></div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn primary" id="btn-resume">RESUME</button>
+          <button class="btn secondary" id="btn-restart">RESTART LEVEL</button>
+          <button class="btn accent" id="btn-toggle-practice">SWITCH TO PRACTICE</button>
+          <button class="btn secondary" id="btn-pause-ghost">👻 GHOST GUIDE: ON</button>
+          <button class="btn secondary hidden" id="btn-reset-tier">RESET TO TIER 1</button>
+          <button class="btn ghost" id="btn-menu">LEVEL SELECT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Complete Overlay -->
+    <div id="complete-overlay" class="overlay hidden">
+      <div class="modal-card complete-card">
+        <div class="modal-kicker" id="complete-kicker">LEVEL COMPLETE</div>
+        <h2 id="complete-title">NEON HORIZON</h2>
+        <div class="complete-badge" id="complete-badge">100%</div>
+        <div class="modal-stats">
+          <div><span>ATTEMPTS</span><strong id="complete-attempts">1</strong></div>
+          <div><span>PRISM COINS</span><strong id="complete-coins">0/3</strong></div>
+          <div><span>RINGS CHAINED</span><strong id="complete-rings">0</strong></div>
+          <div><span>MODE</span><strong id="complete-mode">NORMAL</strong></div>
+        </div>
+        <p class="complete-note" id="complete-note"></p>
+        <div class="modal-actions">
+          <button class="btn primary" id="btn-next-level">NEXT LEVEL</button>
+          <button class="btn secondary" id="btn-replay">PLAY AGAIN</button>
+          <button class="btn ghost" id="btn-complete-menu">LEVEL SELECT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
