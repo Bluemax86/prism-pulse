@@ -124,6 +124,12 @@ html, body {
   box-shadow: 0 0 14px rgba(0, 245, 212, 0.35);
 }
 
+.ship-badge {
+  border-color: rgba(255, 190, 11, 0.75);
+  color: #ffbe0b;
+  box-shadow: 0 0 14px rgba(255, 190, 11, 0.38);
+}
+
 .mirror-badge {
   border-color: rgba(255, 107, 53, 0.75);
   color: #ff6b35;

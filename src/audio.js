@@ -640,13 +640,17 @@ export class SynthAudio {
     if (!this.ctx || this.muted) return;
     const now = this.ctx.currentTime;
     const notes =
-      speedKey === 'hyper'
-        ? [69, 76, 81, 88]
-        : speedKey === 'fast'
-          ? [66, 73, 78]
-          : speedKey === 'slow'
-            ? [73, 69, 64]
-            : [64, 71];
+      speedKey === 'warp'
+        ? [74, 79, 84, 88, 93, 98]
+        : speedKey === 'ultra'
+          ? [71, 76, 81, 86, 91]
+          : speedKey === 'hyper'
+            ? [69, 76, 81, 88]
+            : speedKey === 'fast'
+              ? [66, 73, 78]
+              : speedKey === 'slow'
+                ? [73, 69, 64]
+                : [64, 71];
 
     notes.forEach((midi, i) => {
       const t = now + i * 0.024;
@@ -683,7 +687,9 @@ export class SynthAudio {
             ? [60, 67, 72]
             : mode === 'swing'
               ? [63, 67, 72, 79]
-              : [64, 71, 76];
+              : mode === 'ship'
+                ? [62, 69, 74, 81]
+                : [64, 71, 76];
     seq.forEach((midi, i) => {
       const t = now + i * 0.032;
       const osc = this.ctx.createOscillator();

@@ -1244,6 +1244,18 @@ export class SynthRenderer {
       ctx.beginPath();
       ctx.ellipse(half * 0.3, 0, half * 0.2, half * 0.3, 0, 0, Math.PI * 2);
       ctx.fill();
+    } else if (p.mode === 'ship') {
+      ctx.rotate(-p.waveAngle);
+      ctx.scale(1, p.gravityDir);
+      ctx.beginPath();
+      ctx.moveTo(half * 1.0, half * 0.08);
+      ctx.lineTo(half * 0.2, -half * 0.52);
+      ctx.lineTo(-half * 0.88, -half * 0.35);
+      ctx.lineTo(-half * 0.68, half * 0.42);
+      ctx.lineTo(half * 0.45, half * 0.45);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
     } else if (p.mode === 'wave') {
       ctx.rotate(-p.waveAngle);
       ctx.beginPath();
@@ -1945,19 +1957,21 @@ export class SynthRenderer {
     if (speedMode) {
       // Speed-Change Jump Circle: draw forward speed chevrons inside + crisp speed tag!
       const count = speedMode.chevrons;
-      const spacing = baseR * 0.26;
+      const spacing = count >= 4 ? baseR * (0.98 / count) : baseR * 0.26;
+      const chevHalfW = count >= 4 ? baseR * 0.075 : baseR * 0.12;
+      const chevHalfH = count >= 4 ? baseR * 0.17 : baseR * 0.22;
       const startX = -((count - 1) * spacing) * 0.5;
       const pulseX = Math.sin(t * 9) * 2;
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2.4;
+      ctx.lineWidth = count >= 4 ? 1.8 : 2.4;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       for (let i = 0; i < count; i++) {
         const ox = startX + i * spacing + pulseX;
         ctx.beginPath();
-        ctx.moveTo(ox - baseR * 0.12, -baseR * 0.22);
-        ctx.lineTo(ox + baseR * 0.1, 0);
-        ctx.lineTo(ox - baseR * 0.12, baseR * 0.22);
+        ctx.moveTo(ox - chevHalfW, -chevHalfH);
+        ctx.lineTo(ox + chevHalfW * 0.85, 0);
+        ctx.lineTo(ox - chevHalfW, chevHalfH);
         ctx.stroke();
       }
       ctx.font = '700 10px Orbitron, sans-serif';
@@ -2039,17 +2053,19 @@ export class SynthRenderer {
     const baseY = sy - sh - 8 - phase * this.tilePx * 0.55;
     ctx.globalAlpha = 1 - phase * 0.85;
     ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = count >= 4 ? 2.0 : 2.4;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    const spacing = 9;
+    const spacing = count >= 4 ? 6.5 : 9;
+    const chevW = count >= 4 ? 3 : 4;
+    const chevH = count >= 4 ? 4 : 5;
     const startX = sx + sw * 0.5 - ((count - 1) * spacing) * 0.5;
     for (let i = 0; i < count; i++) {
       const cx = startX + i * spacing;
       ctx.beginPath();
-      ctx.moveTo(cx - 4, baseY + 5);
-      ctx.lineTo(cx + 3, baseY);
-      ctx.lineTo(cx - 4, baseY - 5);
+      ctx.moveTo(cx - chevW, baseY + chevH);
+      ctx.lineTo(cx + chevW * 0.75, baseY);
+      ctx.lineTo(cx - chevW, baseY - chevH);
       ctx.stroke();
     }
 
@@ -2083,9 +2099,11 @@ export class SynthRenderer {
     ctx.fillStyle = grad;
     ctx.fillRect(-r * 0.28, -beamH * 0.5, r * 0.56, beamH);
 
-    // Animated GD-style forward chevrons (> / >> / >>>)
+    // Animated GD-style forward chevrons (> / >> / >>> / >>>>> / >>>>>>)
     const count = mode.chevrons;
-    const spacing = r * 0.42;
+    const spacing = count >= 4 ? r * (1.35 / count) : r * 0.42;
+    const chevW = count >= 4 ? r * 0.16 : r * 0.26;
+    const chevH = count >= 4 ? r * 0.38 : r * 0.52;
     const startX = -((count - 1) * spacing) * 0.5;
     ctx.shadowColor = mode.color;
     ctx.shadowBlur = 16 + beat * 8;
@@ -2097,15 +2115,15 @@ export class SynthRenderer {
       const ox = startX + i * spacing;
       ctx.globalAlpha = pulse;
       ctx.strokeStyle = mode.color;
-      ctx.lineWidth = 6;
+      ctx.lineWidth = count >= 4 ? 4.4 : 6;
       ctx.beginPath();
-      ctx.moveTo(ox - r * 0.26, -r * 0.52);
-      ctx.lineTo(ox + r * 0.22, 0);
-      ctx.lineTo(ox - r * 0.26, r * 0.52);
+      ctx.moveTo(ox - chevW, -chevH);
+      ctx.lineTo(ox + chevW * 0.85, 0);
+      ctx.lineTo(ox - chevW, chevH);
       ctx.stroke();
 
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = count >= 4 ? 1.5 : 2;
       ctx.stroke();
     }
 
@@ -2125,6 +2143,7 @@ export class SynthRenderer {
     const isWave = mode === 'wave';
     const isBall = mode === 'ball';
     const isSwing = mode === 'swing';
+    const isShip = mode === 'ship';
     const primary = isSpider
       ? '#c77dff'
       : isWave
@@ -2133,7 +2152,9 @@ export class SynthRenderer {
           ? '#ff2a85'
           : isSwing
             ? '#00f5d4'
-            : '#00f5ff';
+            : isShip
+              ? '#ffbe0b'
+              : '#00f5ff';
     const secondary = isSpider
       ? '#ff2a85'
       : isWave
@@ -2142,7 +2163,9 @@ export class SynthRenderer {
           ? '#ffb703'
           : isSwing
             ? '#ff6b35'
-            : '#39ff14';
+            : isShip
+              ? '#ff5500'
+              : '#39ff14';
     const cx = this.worldToScreenX(ent.x + ent.w * 0.5);
     const cy = this.worldToScreenY(ent.y + ent.h * 0.5);
     const rx = this.tilePx * 0.54;
@@ -2182,7 +2205,9 @@ export class SynthRenderer {
             ? 'rgba(255,42,133,0.45)'
             : isSwing
               ? 'rgba(0,245,212,0.45)'
-              : 'rgba(0,245,255,0.45)'
+              : isShip
+                ? 'rgba(255,190,11,0.45)'
+                : 'rgba(0,245,255,0.45)'
     );
     aura.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = aura;
@@ -2195,7 +2220,7 @@ export class SynthRenderer {
     ctx.font = '900 11px Orbitron, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffffff';
-    const labelText = isSpider ? 'SPIDER' : isWave ? 'WAVE' : isBall ? 'BALL' : isSwing ? 'SWING' : 'CUBE';
+    const labelText = isSpider ? 'SPIDER' : isWave ? 'WAVE' : isBall ? 'BALL' : isSwing ? 'SWING' : isShip ? 'SHIP' : 'CUBE';
     this._drawUprightText(ctx, labelText, 0, -ry - 10);
 
     // Mini glyph inside portal
@@ -2251,6 +2276,19 @@ export class SynthRenderer {
       ctx.fillStyle = secondary;
       ctx.fillRect(-9, -12, 7, 4);
       ctx.fillRect(-9, 8, 7, 4);
+    } else if (isShip) {
+      ctx.fillStyle = primary;
+      ctx.beginPath();
+      ctx.moveTo(12, 1);
+      ctx.lineTo(2, -6);
+      ctx.lineTo(-10, -4);
+      ctx.lineTo(-7, 6);
+      ctx.lineTo(7, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = secondary;
+      ctx.fillRect(-13, -1, 5, 4);
     } else {
       ctx.fillStyle = primary;
       ctx.fillRect(-7, -7, 14, 14);
@@ -2595,6 +2633,17 @@ export class SynthRenderer {
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+    } else if (ghost.mode === 'ship') {
+      ctx.scale(1, ghost.gravityDir);
+      ctx.beginPath();
+      ctx.moveTo(half * 0.95, half * 0.08);
+      ctx.lineTo(half * 0.2, -half * 0.5);
+      ctx.lineTo(-half * 0.85, -half * 0.34);
+      ctx.lineTo(-half * 0.65, half * 0.42);
+      ctx.lineTo(half * 0.45, half * 0.44);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
     } else if (ghost.mode === 'spider' || ghost.mode === 'ball' || ghost.mode === 'swing') {
       ctx.scale(1, ghost.gravityDir);
       ctx.beginPath();
@@ -2755,18 +2804,18 @@ export class SynthRenderer {
   _drawSpeedLines(ctx, t) {
     const mult = this.engine.player.speedMult;
     const mode = SPEED_MODES[this.engine.player.speedKey] || SPEED_MODES.fast;
-    const intensity = Math.min(1, (mult - 1.15) * 2.5);
+    const intensity = Math.min(1.25, (mult - 1.15) * 2.5);
     ctx.save();
     ctx.strokeStyle = mode.color;
-    ctx.lineWidth = 1.6;
-    const count = 12;
+    ctx.lineWidth = mult >= 1.65 ? 2.0 : 1.6;
+    const count = mult >= 1.65 ? 18 : 12;
     for (let i = 0; i < count; i++) {
       const band = i < count / 2 ? 0.08 + (i / (count / 2)) * 0.22 : 0.72 + ((i - count / 2) / (count / 2)) * 0.22;
       const y = this.height * band;
       const len = 70 + (i * 37) % 140;
       const speed = 780 * mult + (i * 90);
       const x = this.width - (((t * speed + i * 211) % (this.width + len + 120)) - 60);
-      ctx.globalAlpha = (0.14 + (i % 3) * 0.06) * intensity;
+      ctx.globalAlpha = Math.min(0.42, (0.14 + (i % 3) * 0.06) * intensity);
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.lineTo(x + len, y);
@@ -2791,6 +2840,10 @@ export class SynthRenderer {
     }
     if (p.mode === 'swing') {
       this._drawSwingAvatar(ctx, pal, beat, t);
+      return;
+    }
+    if (p.mode === 'ship') {
+      this._drawShipAvatar(ctx, pal, beat, t);
       return;
     }
     const cx = this.worldToScreenX(p.x + PHYSICS.PLAYER_W * 0.5);
@@ -3063,6 +3116,95 @@ export class SynthRenderer {
     ctx.beginPath();
     ctx.ellipse(r * 0.34, 0, r * 0.24, r * 0.34, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    ctx.restore();
+  }
+
+  _drawShipAvatar(ctx, pal, beat, t) {
+    const p = this.engine.player;
+    const cx = this.worldToScreenX(p.x + PHYSICS.PLAYER_W * 0.5);
+    const cy = this.worldToScreenY(p.y + PHYSICS.PLAYER_H * 0.5);
+    const r = PHYSICS.PLAYER_W * this.tilePx * 0.56;
+    const thrusting = this.engine.input.jumpHeld;
+    const hullColor = '#ffbe0b';
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(p.scaleX, p.scaleY * p.gravityDir);
+    ctx.rotate(-p.waveAngle * p.gravityDir);
+
+    // Rear thruster flame cone
+    const flameFlicker = 0.78 + 0.34 * Math.sin(t * 48);
+    const flameLen = (thrusting ? 1.55 : 0.92) * r * flameFlicker;
+    const flameHalfH = (thrusting ? 0.34 : 0.2) * r;
+    ctx.save();
+    ctx.shadowColor = thrusting ? '#ff5500' : '#00f5ff';
+    ctx.shadowBlur = thrusting ? 20 : 12;
+    ctx.fillStyle = thrusting ? '#ff5500' : '#00f5ff';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.78, -flameHalfH);
+    ctx.lineTo(-r * 0.78 - flameLen, r * 0.08);
+    ctx.lineTo(-r * 0.78, flameHalfH + r * 0.14);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.78, -flameHalfH * 0.5);
+    ctx.lineTo(-r * 0.78 - flameLen * 0.55, r * 0.08);
+    ctx.lineTo(-r * 0.78, flameHalfH * 0.5 + r * 0.06);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Swept dorsal & ventral neon wing fins
+    ctx.fillStyle = '#19143a';
+    ctx.strokeStyle = pal.playerPrimary;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.15, -r * 0.25);
+    ctx.lineTo(-r * 0.78, -r * 0.85);
+    ctx.lineTo(-r * 0.95, -r * 0.32);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Main armored neon synthwave ship fuselage
+    ctx.shadowColor = hullColor;
+    ctx.shadowBlur = 18 + beat * 8;
+    ctx.fillStyle = '#0c1230';
+    ctx.strokeStyle = hullColor;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(r * 1.08, r * 0.12);
+    ctx.lineTo(r * 0.32, -r * 0.48);
+    ctx.lineTo(-r * 0.78, -r * 0.38);
+    ctx.lineTo(-r * 0.88, r * 0.26);
+    ctx.lineTo(-r * 0.45, r * 0.54);
+    ctx.lineTo(r * 0.56, r * 0.52);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing cockpit canopy + mini pilot cube core
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = '#00f5ff';
+    ctx.fillStyle = 'rgba(0, 245, 255, 0.28)';
+    ctx.strokeStyle = '#00f5ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(r * 0.05, -r * 0.18, r * 0.44, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Mini pilot cube inside canopy
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = pal.playerPrimary;
+    ctx.fillRect(-r * 0.14, -r * 0.42, r * 0.36, r * 0.32);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(-r * 0.14, -r * 0.42, r * 0.36, r * 0.32);
 
     ctx.restore();
   }

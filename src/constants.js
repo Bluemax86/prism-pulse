@@ -24,23 +24,29 @@ export const PHYSICS = {
   SWING_GRAVITY: 32.0,       // smooth floaty gravity for mid-air Swing (Swingcopter) arcs
   SWING_MAX_VEL: 12.2,       // terminal vertical speed in Swing mode so arcs stay readable & rhythmic
   SWING_FLIP_IMPULSE: 2.2,   // snappy initial turn impulse when flipping Swing gravity mid-air
+  SHIP_GRAVITY: 29.0,        // downward pull when jump is released in Ship mode
+  SHIP_THRUST: 34.0,         // upward thrust when jump is held in Ship mode
+  SHIP_MAX_VEL: 11.5,        // terminal vertical flight speed in Ship mode
+  SHIP_RING_VEL: 9.8,        // crisp impulse when activating a circle in Ship mode
 };
 
 export const SPEED_MODES = {
-  slow:   { mult: 0.78, label: '0.8x SLOW',   chevrons: 1, color: '#4cc9f0' },
-  normal: { mult: 1.0,  label: '1x NORMAL',   chevrons: 1, color: '#39ff14' },
-  fast:   { mult: 1.28, label: '2x FAST',     chevrons: 2, color: '#ffb703' },
-  hyper:  { mult: 1.48, label: '3x HYPER',    chevrons: 3, color: '#ff2a85' },
+  slow: { mult: 0.78, label: '0.8x SLOW', chevrons: 1, color: '#4cc9f0' },
+  normal: { mult: 1.0, label: '1x NORMAL', chevrons: 1, color: '#39ff14' },
+  fast: { mult: 1.28, label: '2x FAST', chevrons: 2, color: '#ffb703' },
+  hyper: { mult: 1.48, label: '3x HYPER', chevrons: 3, color: '#ff2a85' },
+  ultra: { mult: 1.66, label: '5x ULTRA', chevrons: 5, color: '#ff5500' },
+  warp: { mult: 1.84, label: '6x WARP', chevrons: 6, color: '#d946ef' },
 };
 
 export const SKIN_UNLOCKS = [
-  { id: 0, name: 'Prism Core',     coinsRequired: 0 },
-  { id: 1, name: 'Cyber Cross',    coinsRequired: 0 },
-  { id: 2, name: 'Neon Diamond',   coinsRequired: 0 },
-  { id: 3, name: 'Pulse Circuit',  coinsRequired: 0 },
-  { id: 4, name: 'Solar Prism',    coinsRequired: 3 },
+  { id: 0, name: 'Prism Core', coinsRequired: 0 },
+  { id: 1, name: 'Cyber Cross', coinsRequired: 0 },
+  { id: 2, name: 'Neon Diamond', coinsRequired: 0 },
+  { id: 3, name: 'Pulse Circuit', coinsRequired: 0 },
+  { id: 4, name: 'Solar Prism', coinsRequired: 3 },
   { id: 5, name: 'Arachnid Prime', coinsRequired: 6 },
-  { id: 6, name: 'Mirror Orb',     coinsRequired: 9 },
+  { id: 6, name: 'Mirror Orb', coinsRequired: 9 },
 ];
 
 export const ENTITY = {
@@ -56,8 +62,8 @@ export const ENTITY = {
   CIRCLE: 'circle',             // Glowing jump-through circle (refreshes mid-air jump; optional speed shift!)
   BOUNCE_PAD: 'bounce_pad',     // High-arc synth jump pad on top of floor/squares
   SPEED_PAD: 'speed_pad',       // Speed-change launch pad you jump off to trigger chain jumps
-  SPEED_PORTAL: 'speed_portal', // Speed-change chevron portal (0.8x, 1x, 2x, 3x)
-  MODE_PORTAL: 'mode_portal',   // Mode-switch portal ('cube' | 'spider' | 'wave' | 'ball' | 'swing')
+  SPEED_PORTAL: 'speed_portal', // Speed-change chevron portal (0.8x, 1x, 2x, 3x, 5x, 6x)
+  MODE_PORTAL: 'mode_portal',   // Mode-switch portal ('cube' | 'spider' | 'wave' | 'ball' | 'swing' | 'ship')
   GRAVITY_PORTAL: 'gravity_portal', // Gravity-flip portal (gravityDir: -1 inverted | 1 normal)
   MIRROR_PORTAL: 'mirror_portal',   // R <-> L horizontal direction switch portal (mirrorDir: -1 left | 1 right)
   JUMP_MARKER: 'jump_marker',       // Non-lethal glowing takeoff cue chevron before big jumps

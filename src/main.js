@@ -91,6 +91,7 @@ function updateHud(info) {
       hudModeBadge.classList.toggle('spider-badge', info.mode === 'spider');
       hudModeBadge.classList.toggle('ball-badge', info.mode === 'ball');
       hudModeBadge.classList.toggle('swing-badge', info.mode === 'swing');
+      hudModeBadge.classList.toggle('ship-badge', info.mode === 'ship');
     }
   }
   if (hudMirrorBadge) {
@@ -269,7 +270,9 @@ function renderLevelCards() {
     const statusTag =
       currentTier === 1
         ? `TIER 1 • ${lvl.difficulty}`
-        : `TIER ${currentTier} • ${stats.clears} CLEAR${stats.clears === 1 ? '' : 'S'}`;
+        : currentTier >= 5
+          ? `TIER ${currentTier} • 5x/6x + SHIP`
+          : `TIER ${currentTier} • ${stats.clears} CLEAR${stats.clears === 1 ? '' : 'S'}`;
     const coinDots = (stats.coins || [false, false, false])
       .map((c) => `<span class="card-coin ${c ? 'collected' : ''}">★</span>`)
       .join('');
@@ -290,7 +293,7 @@ function renderLevelCards() {
       <div class="level-name">${lvl.name}</div>
       <div class="level-desc">${lvl.description}</div>
       <div class="level-meta">
-        <span>${lvl.bpm} BPM • SPD ${lvl.speed}</span>
+        <span>${lvl.bpm} BPM • SPD ${lvl.speed}${currentTier >= 5 ? ' • OVERDRIVE' : ''}</span>
         <span>${lvl.tunnels.length} TUNNEL${lvl.tunnels.length === 1 ? '' : 'S'}</span>
       </div>
       <div class="level-bars">
@@ -386,8 +389,11 @@ function showLevelComplete(result) {
   const hasNext = result.level.index + 1 < LEVELS.length;
   if (!result.practiceMode) {
     completeKicker.textContent = `TIER ${result.completedTier} COMPLETE`;
-    completeBadge.textContent = `NEXT: TIER ${result.nextTier} ↑`;
-    completeNote.textContent = `Tier ${result.completedTier} cleared! Replay this level at Tier ${result.nextTier} (slightly faster & tougher), or advance to the next level.`;
+    completeBadge.textContent = result.nextTier === 5 ? 'OVERDRIVE UNLOCKED: TIER 5 ↑' : `NEXT: TIER ${result.nextTier} ↑`;
+    completeNote.textContent =
+      result.nextTier === 5
+        ? 'Tier 5 Overdrive unlocked! Replay now to experience 5x & 6x Speed Pads/Circles and Ship Mode at the finale.'
+        : `Tier ${result.completedTier} cleared! Replay this level at Tier ${result.nextTier} (slightly faster & tougher), or advance to the next level.`;
     if (btnReplay) btnReplay.textContent = `PLAY TIER ${result.nextTier} ↑`;
     btnNextLevel.textContent = 'NEXT LEVEL';
     btnNextLevel.classList.toggle('hidden', !hasNext);

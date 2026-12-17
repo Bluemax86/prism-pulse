@@ -1,4 +1,4 @@
-import { ENTITY } from './constants.js';
+import { ENTITY, SPEED_MODES } from './constants.js';
 
 // Palette presets that levels & color-shift gates transition between smoothly
 export const PALETTES = {
@@ -278,12 +278,12 @@ class LevelBuilder {
     return this._add({ type: ENTITY.SPEED_PAD, x, y, w, h: 0.38, speedKey, jumpVel });
   }
 
-  // GD-style speed change portal ('slow' | 'normal' | 'fast' | 'hyper')
+  // GD-style speed change portal ('slow' | 'normal' | 'fast' | 'hyper' | 'ultra' | 'warp')
   speedPortal(x, speedKey = 'fast', y = 0.2, h = 4.6) {
     return this._add({ type: ENTITY.SPEED_PORTAL, x, y, w: 0.9, h, speedKey });
   }
 
-  // Mode switch portal ('spider' | 'cube' | 'wave' | 'ball' | 'swing')
+  // Mode switch portal ('spider' | 'cube' | 'wave' | 'ball' | 'swing' | 'ship')
   modePortal(x, mode = 'spider', label = '', y = 0.1, h = 4.9) {
     return this._add({ type: ENTITY.MODE_PORTAL, x, y, w: 0.95, h, mode, label });
   }
@@ -985,7 +985,7 @@ export function applyTierScaling(level, tier = 1) {
   const speed = Number(Math.min(level.speed + 2.8, level.speed + k * 0.25).toFixed(2));
   const bpm = Math.min(180, level.bpm + k * 3);
 
-  const entities = level.entities.map((ent) => {
+  let entities = level.entities.map((ent) => {
     const copy = { ...ent };
     if (k > 0) {
       if (copy.type === ENTITY.SPIKE_SMALL && safeTier >= 3) {
@@ -1007,12 +1007,159 @@ export function applyTierScaling(level, tier = 1) {
     return copy;
   });
 
+  const tunnels = level.tunnels.map((t) => ({ ...t }));
+  const hints = level.hints.map((h) => ({ ...h }));
+  let length = level.length;
+  let hasOverdrive = false;
+
+  // Tier 5+: append a physics-calibrated Overdrive sector with 5x/6x speed pads, circles, and Ship Mode!
+  if (safeTier >= 5) {
+    hasOverdrive = true;
+    const baseEndX = level.length;
+    entities = entities.filter((e) => e.type !== ENTITY.FINISH);
+    let nextId = entities.reduce((maxId, e) => Math.max(maxId, e.id || 0), 0) + 1;
+    const add = (item) => {
+      item.id = nextId++;
+      entities.push(item);
+      return item;
+    };
+
+    const overdrivePalettes = ['crimsonOverdrive', 'acidHyper', 'cyberCyan', 'arachnidNeon', 'mirrorPendulum'];
+    const overdrivePalette = overdrivePalettes[(level.index || 0) % overdrivePalettes.length];
+
+    const gateX = baseEndX - 1;
+    add({
+      type: ENTITY.GATE,
+      x: gateX,
+      y: 0,
+      w: 0.7,
+      h: 6.5,
+      paletteKey: overdrivePalette,
+      label: `TIER ${safeTier} OVERDRIVE`,
+    });
+    add({ type: ENTITY.SPEED_PORTAL, x: gateX + 1.5, y: 0.2, w: 0.9, h: 4.6, speedKey: 'normal' });
+
+    const vx5 = speed * SPEED_MODES.ultra.mult;
+    const vx6 = speed * SPEED_MODES.warp.mult;
+
+    // Phase A: 5x & 6x Speed-Pad + Speed-Circle Hyper-Chain (Cube)
+    hints.push({
+      xStart: gateX,
+      xEnd: gateX + 36,
+      text: 'TIER 5+ OVERDRIVE: HIT 5x & 6x SPEED PADS AND CIRCLES!',
+    });
+
+    const x0 = gateX + 6;
+    add({ type: ENTITY.SQUARE, x: x0, y: 0, w: 5.2, h: 1, style: 'normal' });
+    const pad1X = x0 + 3.8;
+    add({ type: ENTITY.SPEED_PAD, x: pad1X, y: 1, w: 1.25, h: 0.38, speedKey: 'ultra', jumpVel: 17.4 });
+
+    const c1X = Number((pad1X + vx5 * 0.27).toFixed(2));
+    add({ type: ENTITY.CIRCLE, x: c1X, y: 3.6, radius: 0.84, speedKey: 'warp', jumpVel: 15.2 });
+
+    const land1X = Math.floor(c1X + vx6 * 0.44);
+    const land1W = Math.ceil(vx6 * 0.44 + 4.5);
+    add({ type: ENTITY.SQUARE, x: land1X, y: 0, w: land1W, h: 1, style: 'normal' });
+
+    for (let sx = Math.ceil(x0 + 5.2); sx + 1 <= land1X - 0.4; sx++) {
+      add({ type: ENTITY.SPIKE, x: sx, y: 0, w: 1, h: 1 });
+    }
+
+    const pad2X = land1X + land1W - 1.5;
+    add({ type: ENTITY.SPEED_PAD, x: pad2X, y: 1, w: 1.25, h: 0.38, speedKey: 'warp', jumpVel: 16.6 });
+
+    const c2X = Number((pad2X + vx6 * 0.27).toFixed(2));
+    add({ type: ENTITY.CIRCLE, x: c2X, y: 3.5, radius: 0.84, speedKey: 'ultra', jumpVel: 14.8 });
+
+    const pit2EndX = Math.floor(c2X + vx5 * 0.42);
+    for (let sx = Math.ceil(land1X + land1W); sx + 1 <= pit2EndX; sx++) {
+      add({ type: ENTITY.SPIKE, x: sx, y: 0, w: 1, h: 1 });
+    }
+
+    const shipStartX = Math.ceil(c2X + vx5 * 0.86 + 3);
+
+    // Phase B: Ship Mode Overdrive Corridor (5x -> 6x Flight!)
+    const d5 = Math.max(10.5, Number((vx5 * 0.74).toFixed(1)));
+    const d6 = Math.max(12.0, Number((vx6 * 0.74).toFixed(1)));
+    const midBoostX = shipStartX + d5 * 2.85;
+    const shipEndX = Math.ceil(midBoostX + d6 * 3.1 + 5);
+
+    tunnels.push({ xStart: shipStartX, xEnd: shipEndX, ceilingY: 5.6, label: 'OVERDRIVE SHIP' });
+    const segLen = 2;
+    for (let tx = shipStartX; tx < shipEndX; tx += segLen) {
+      const w = Math.min(segLen, shipEndX - tx);
+      add({ type: ENTITY.SQUARE, x: tx, y: 5.6, w, h: 1.5, style: 'tunnel' });
+    }
+
+    add({ type: ENTITY.MODE_PORTAL, x: shipStartX, y: 0.1, w: 0.95, h: 5.4, mode: 'ship', label: 'SHIP MODE' });
+    add({ type: ENTITY.SPEED_PORTAL, x: shipStartX + 2.2, y: 0.2, w: 0.9, h: 5.2, speedKey: 'ultra' });
+
+    hints.push({
+      xStart: shipStartX,
+      xEnd: shipStartX + 24,
+      text: 'SHIP MODE: HOLD SPACE / CLICK TO FLY UP, RELEASE TO DIVE!',
+    });
+
+    // Obstacle 1 (5x ULTRA): low diamond + floor spike
+    const obs1X = Number((shipStartX + d5).toFixed(2));
+    add({ type: ENTITY.DIAMOND, x: obs1X, y: 1.45, w: 1.05, h: 1.05 });
+    add({ type: ENTITY.SPIKE, x: Math.floor(obs1X - 0.5), y: 0, w: 1, h: 1 });
+
+    // Obstacle 2 (5x ULTRA): high diamond + ceiling spike
+    const obs2X = Number((shipStartX + d5 * 2).toFixed(2));
+    add({ type: ENTITY.DIAMOND, x: obs2X, y: 4.2, w: 1.05, h: 1.05 });
+    add({ type: ENTITY.SPIKE_DOWN, x: Math.floor(obs2X - 0.5), y: 4.6, w: 1, h: 1 });
+
+    // Mid-corridor 6x WARP Boost (Circle + Portal backup)
+    add({ type: ENTITY.CIRCLE, x: Number(midBoostX.toFixed(2)), y: 2.8, radius: 0.85, speedKey: 'warp', jumpVel: null });
+    add({ type: ENTITY.SPEED_PORTAL, x: Number((midBoostX + 1.0).toFixed(2)), y: 0.2, w: 0.9, h: 5.2, speedKey: 'warp' });
+
+    if (level.index === 4) {
+      add({ type: ENTITY.MIRROR_PORTAL, x: Number((midBoostX + 2.5).toFixed(2)), y: 0.1, w: 0.95, h: 5.4, mirrorDir: -1, label: '◀ L MIRROR' });
+    }
+
+    // Obstacle 3 (6x WARP): beat-synced laser prism pillar
+    const obs3X = Number((midBoostX + d6).toFixed(2));
+    add({
+      type: ENTITY.BEAT_PILLAR,
+      x: obs3X,
+      y: 2.15,
+      baseY: 2.15,
+      w: 0.9,
+      h: 1.25,
+      ampY: 0.75,
+      beatsPerCycle: 2,
+      phase: 0,
+    });
+
+    // Obstacle 4 & 5 (6x WARP): alternating height diamonds
+    const altLowFirst = (level.index || 0) % 2 === 0;
+    const obs4X = Number((midBoostX + d6 * 2).toFixed(2));
+    const obs5X = Number((midBoostX + d6 * 3).toFixed(2));
+    add({ type: ENTITY.DIAMOND, x: obs4X, y: altLowFirst ? 1.45 : 4.2, w: 1.05, h: 1.05 });
+    add({ type: ENTITY.DIAMOND, x: obs5X, y: altLowFirst ? 4.2 : 1.45, w: 1.05, h: 1.05 });
+
+    if (level.index === 4) {
+      add({ type: ENTITY.MIRROR_PORTAL, x: shipEndX - 4, y: 0.1, w: 0.95, h: 5.4, mirrorDir: 1, label: 'R ▶ APEX' });
+    }
+
+    // Exit back to Cube & Finish Portal
+    add({ type: ENTITY.MODE_PORTAL, x: shipEndX, y: 0.1, w: 0.95, h: 5.4, mode: 'cube', label: 'APEX' });
+    add({ type: ENTITY.SPEED_PORTAL, x: shipEndX + 2, y: 0.2, w: 0.9, h: 4.6, speedKey: 'normal' });
+    length = shipEndX + 8;
+    add({ type: ENTITY.FINISH, x: length, y: 0, w: 1.5, h: 6.0 });
+  }
+
   return {
     ...level,
     entities,
+    tunnels,
+    hints,
+    length,
     speed,
     bpm,
     tier: safeTier,
+    hasOverdrive,
     hudName: safeTier > 1 ? `${level.name} • T${safeTier}` : level.name,
     isEscalating: true,
     buildTier: (nextTier) => applyTierScaling(level, nextTier),
