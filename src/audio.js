@@ -133,6 +133,27 @@ const TRACKS = [
     leadWave: 'triangle',
     bassCutoff: 580,
   },
+  {
+    name: 'Prism Overload',
+    bpm: 160,
+    // F minor -> Db -> Ab -> Eb (hyper-upbeat 160 BPM rave/synthwave overdrive!)
+    bassRoots: [41, 37, 44, 39], // F2, Db2, Ab2, Eb2
+    chords: [
+      [65, 68, 72], // Fm
+      [61, 65, 68], // Db
+      [68, 72, 75], // Ab
+      [63, 67, 70], // Eb
+    ],
+    lead: [
+      77, 80, 84, 80, 89, 0, 87, 84, 80, 84, 87, 0, 84, 80, 77, 0,
+      73, 77, 80, 77, 85, 0, 84, 80, 77, 80, 85, 0, 84, 80, 77, 0,
+      80, 84, 87, 84, 92, 0, 91, 87, 84, 87, 92, 0, 91, 87, 84, 0,
+      75, 79, 82, 79, 87, 0, 89, 87, 82, 87, 91, 0, 87, 82, 79, 0,
+    ],
+    arpOffsets: [0, 7, 12, 15, 19, 15, 12, 7],
+    leadWave: 'sawtooth',
+    bassCutoff: 1280,
+  },
 ];
 
 export class SynthAudio {
@@ -662,17 +683,27 @@ export class SynthAudio {
     if (!this.ctx || this.muted) return;
     const now = this.ctx.currentTime;
     const notes =
-      speedKey === 'warp'
-        ? [74, 79, 84, 88, 93, 98]
-        : speedKey === 'ultra'
-          ? [71, 76, 81, 86, 91]
-          : speedKey === 'hyper'
-            ? [69, 76, 81, 88]
-            : speedKey === 'fast'
-              ? [66, 73, 78]
-              : speedKey === 'slow'
-                ? [73, 69, 64]
-                : [64, 71];
+      speedKey === 'apex'
+        ? [79, 84, 88, 91, 96, 100]
+        : speedKey === 'nova'
+          ? [77, 82, 86, 89, 94, 98]
+          : speedKey === 'mach'
+            ? [76, 81, 85, 88, 93, 97]
+            : speedKey === 'sonic'
+              ? [75, 80, 84, 88, 92, 96]
+              : speedKey === 'warp'
+                ? [74, 79, 84, 88, 93, 98]
+                : speedKey === 'ultra'
+                  ? [71, 76, 81, 86, 91]
+                  : speedKey === 'turbo'
+                    ? [70, 75, 80, 85]
+                    : speedKey === 'hyper'
+                      ? [69, 76, 81, 88]
+                      : speedKey === 'fast'
+                        ? [66, 73, 78]
+                        : speedKey === 'slow'
+                          ? [73, 69, 64]
+                          : [64, 71];
 
     notes.forEach((midi, i) => {
       const t = now + i * 0.024;
@@ -707,11 +738,15 @@ export class SynthAudio {
           ? [67, 74, 79, 86]
           : mode === 'ball'
             ? [60, 67, 72]
-            : mode === 'swing'
-              ? [63, 67, 72, 79]
-              : mode === 'ship'
-                ? [62, 69, 74, 81]
-                : [64, 71, 76];
+            : mode === 'serrated_ball'
+              ? [60, 66, 72, 78]
+              : mode === 'swing'
+                ? [63, 67, 72, 79]
+                : mode === 'ship'
+                  ? [62, 69, 74, 81]
+                  : mode === 'ufo'
+                    ? [65, 72, 77, 84]
+                    : [64, 71, 76];
     seq.forEach((midi, i) => {
       const t = now + i * 0.032;
       const osc = this.ctx.createOscillator();

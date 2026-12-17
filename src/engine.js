@@ -62,9 +62,9 @@ export class GameEngine {
       vy: 0,
       rotation: 0,
       onGround: true,
-      mode: 'cube',        // 'cube' | 'spider' | 'wave' | 'ball' | 'swing' | 'ship'
+      mode: 'cube',        // 'cube' | 'spider' | 'wave' | 'ball' | 'swing' | 'ship' | 'ufo' | 'serrated_ball'
       gravityDir: 1,       // 1 = normal (down), -1 = inverted (up, ceiling)
-      speedKey: 'normal',  // 'slow' | 'normal' | 'fast' | 'hyper' | 'ultra' | 'warp'
+      speedKey: 'normal',  // 'slow' | 'normal' | 'fast' | 'hyper' | 'turbo' | 'ultra' | 'warp' | 'sonic' | 'mach' | 'nova' | 'apex'
       speedMult: 1.0,
       legPhase: 0,         // spider leg scurry animation phase
       waveAngle: 0,        // wave dart / swing orientation angle in radians
@@ -207,11 +207,39 @@ export class GameEngine {
   }
 
   _encodeMode(mode) {
-    return mode === 'spider' ? 1 : mode === 'wave' ? 2 : mode === 'ball' ? 3 : mode === 'swing' ? 4 : mode === 'ship' ? 5 : 0;
+    return mode === 'spider'
+      ? 1
+      : mode === 'wave'
+        ? 2
+        : mode === 'ball'
+          ? 3
+          : mode === 'swing'
+            ? 4
+            : mode === 'ship'
+              ? 5
+              : mode === 'ufo'
+                ? 6
+                : mode === 'serrated_ball'
+                  ? 7
+                  : 0;
   }
 
   _decodeMode(code) {
-    return code === 1 ? 'spider' : code === 2 ? 'wave' : code === 3 ? 'ball' : code === 4 ? 'swing' : code === 5 ? 'ship' : 'cube';
+    return code === 1
+      ? 'spider'
+      : code === 2
+        ? 'wave'
+        : code === 3
+          ? 'ball'
+          : code === 4
+            ? 'swing'
+            : code === 5
+              ? 'ship'
+              : code === 6
+                ? 'ufo'
+                : code === 7
+                  ? 'serrated_ball'
+                  : 'cube';
   }
 
   getGhostStateAtTime(t) {
@@ -360,7 +388,7 @@ export class GameEngine {
     let safeY = p.y;
     let safeVy = p.vy;
     let safeOnGround = p.onGround;
-    if (p.gravityDir === 1 && p.mode !== 'wave' && p.mode !== 'swing' && p.mode !== 'ship') {
+    if (p.gravityDir === 1 && p.mode !== 'wave' && p.mode !== 'swing' && p.mode !== 'ship' && p.mode !== 'ufo') {
       for (const sq of this.level.entities) {
         if (sq.type !== ENTITY.SQUARE || sq.style === 'tunnel') continue;
         if (p.x + PHYSICS.PLAYER_W + 0.9 > sq.x && p.x < sq.x + sq.w - 0.1) {
@@ -727,6 +755,42 @@ export class GameEngine {
           swingColor
         );
       }
+    } else if (p.mode === 'serrated_ball') {
+      // Serrated Ball Mode: hyper-snappy surface-flip sawblade orb!
+      const wantsSerratedFlip = this.input.jumpJustPressed || p.jumpBuffer > 0;
+      if (wantsSerratedFlip && (p.onGround || p.coyoteTimer > 0)) {
+        p.gravityDir = -p.gravityDir;
+        p.vy = -p.gravityDir * PHYSICS.SERRATED_BALL_IMPULSE;
+        p.onGround = false;
+        p.coyoteTimer = 0;
+        p.jumpBuffer = 0;
+        p.scaleX = 1.28;
+        p.scaleY = 0.75;
+        this.audio.playSwingFlip(p.gravityDir === -1);
+        const surfY = p.gravityDir === -1 ? p.y : p.y + PHYSICS.PLAYER_H;
+        this._spawnDust(p.x + PHYSICS.PLAYER_W * 0.5, surfY, 10, '#ff1e56', -p.gravityDir);
+        this._spawnRipple(p.x + PHYSICS.PLAYER_W * 0.5, p.y + PHYSICS.PLAYER_H * 0.5, '#ffde59', 1.55);
+      }
+    } else if (p.mode === 'ufo') {
+      // UFO Mode: Flappy-style mid-air hops on every tap!
+      const wantsUfoHop = this.input.jumpJustPressed || (p.jumpBuffer > 0 && p.onGround);
+      if (wantsUfoHop) {
+        p.vy = PHYSICS.UFO_JUMP_VEL * p.gravityDir;
+        p.onGround = false;
+        p.coyoteTimer = 0;
+        p.jumpBuffer = 0;
+        p.scaleX = 1.22;
+        p.scaleY = 0.82;
+        this.audio.playJump();
+        this._spawnRipple(p.x + PHYSICS.PLAYER_W * 0.5, p.y + PHYSICS.PLAYER_H * 0.35, '#ff9e00', 1.45);
+        this._spawnDust(p.x + PHYSICS.PLAYER_W * 0.5, p.y + 0.1, 6, '#00f5ff', -p.gravityDir);
+      }
+      if (p.gravityDir === 1) {
+        p.vy = Math.max(-PHYSICS.UFO_MAX_VEL, p.vy - PHYSICS.UFO_GRAVITY * dt);
+      } else {
+        p.vy = Math.min(PHYSICS.UFO_MAX_VEL, p.vy + PHYSICS.UFO_GRAVITY * dt);
+      }
+      p.y += p.vy * dt;
     } else if (p.mode === 'ship') {
       // Ship Mode: hold to thrust upward, release to glide downward smoothly
       const accel = this.input.jumpHeld ? PHYSICS.SHIP_THRUST : -PHYSICS.SHIP_GRAVITY;
@@ -741,14 +805,16 @@ export class GameEngine {
       }
     }
 
-    // Gravity & vertical integration (Cube, Spider, Ball, Swing; Wave & Ship integrate directly!)
-    if (!warpedThisFrame && p.mode !== 'wave' && p.mode !== 'ship') {
+    // Gravity & vertical integration (Cube, Spider, Ball, Serrated Ball, Swing; Wave, Ship & UFO integrate directly!)
+    if (!warpedThisFrame && p.mode !== 'wave' && p.mode !== 'ship' && p.mode !== 'ufo') {
       const grav =
         p.mode === 'swing'
           ? PHYSICS.SWING_GRAVITY
-          : p.mode === 'ball'
-            ? PHYSICS.BALL_GRAVITY
-            : PHYSICS.GRAVITY;
+          : p.mode === 'serrated_ball'
+            ? PHYSICS.SERRATED_BALL_GRAVITY
+            : p.mode === 'ball'
+              ? PHYSICS.BALL_GRAVITY
+              : PHYSICS.GRAVITY;
       const maxVel = p.mode === 'swing' ? PHYSICS.SWING_MAX_VEL : -PHYSICS.MAX_FALL_VEL;
       if (p.gravityDir === 1) {
         p.vy = Math.max(-maxVel, p.vy - grav * dt);
@@ -766,7 +832,7 @@ export class GameEngine {
 
     // Floor (y = 0) & Ceiling boundary collision
     let landedThisFrame = false;
-    if (p.mode === 'wave' || p.mode === 'swing' || p.mode === 'ship') {
+    if (p.mode === 'wave' || p.mode === 'swing' || p.mode === 'ship' || p.mode === 'ufo') {
       const ceilY = this._getActiveCeilingY(p.x);
       const ph = PHYSICS.PLAYER_H;
       if (p.y <= 0) {
@@ -879,6 +945,45 @@ export class GameEngine {
           shape: 'square',
           rot: Math.random() * Math.PI,
           vrot: (Math.random() - 0.5) * 12,
+        });
+      }
+    } else if (p.mode === 'serrated_ball') {
+      // High-RPM razor sawblade spin + blazing crimson/gold sparks!
+      p.rotation += p.vx * 2.4 * p.gravityDir * dt;
+      if (Math.random() < (p.onGround ? 0.65 : 0.3)) {
+        const sparkY = p.gravityDir === 1 ? p.y + 0.06 : p.y + PHYSICS.PLAYER_H - 0.06;
+        this.particles.push({
+          x: p.x + 0.14,
+          y: sparkY,
+          vx: -3.2 - Math.random() * 2.8,
+          vy: (0.8 + Math.random() * 2.4) * p.gravityDir,
+          size: 0.075 + Math.random() * 0.07,
+          life: 0.2 + Math.random() * 0.14,
+          maxLife: 0.34,
+          color: Math.random() < 0.55 ? '#ff1e56' : '#ffde59',
+          shape: 'triangle',
+          rot: Math.random() * Math.PI,
+          vrot: (Math.random() - 0.5) * 16,
+        });
+      }
+    } else if (p.mode === 'ufo') {
+      // Smooth slight aerodynamic hover tilt + neon saucer glow sparks
+      const targetAngle = Math.max(-0.45, Math.min(0.45, Math.atan2(p.vy, p.vx) * 0.45));
+      p.waveAngle += (targetAngle - p.waveAngle) * Math.min(1, dt * 16);
+      p.rotation = 0;
+      if (Math.random() < 0.38) {
+        this.particles.push({
+          x: p.x + PHYSICS.PLAYER_W * 0.3,
+          y: p.y + 0.12,
+          vx: -2.4 - Math.random() * 2.0,
+          vy: -0.8 * p.gravityDir + (Math.random() - 0.5) * 1.2,
+          size: 0.065 + Math.random() * 0.06,
+          life: 0.18 + Math.random() * 0.14,
+          maxLife: 0.32,
+          color: Math.random() < 0.5 ? '#ff9e00' : '#00f5ff',
+          shape: 'square',
+          rot: Math.random() * Math.PI,
+          vrot: (Math.random() - 0.5) * 10,
         });
       }
     } else if (p.mode === 'ship') {
@@ -1312,6 +1417,28 @@ export class GameEngine {
       if (overlappingCircle.speedKey) {
         this._applySpeedChange(overlappingCircle.speedKey, true);
       }
+      if (p.mode === 'ufo') {
+        p.ringCombo += 1;
+        p.ringsChained += 1;
+        p.ringCharge = 0;
+        p.vy = PHYSICS.UFO_JUMP_VEL * p.gravityDir;
+        this.audio.playRingJump(p.ringCombo);
+        this._spawnBurst(overlappingCircle.x, overlappingCircle.y, 14, '#ff9e00');
+        this._spawnRipple(overlappingCircle.x, overlappingCircle.y, '#ffffff', 2.4);
+        return false;
+      }
+      if (p.mode === 'serrated_ball') {
+        p.gravityDir = -p.gravityDir;
+        p.ringCombo += 1;
+        p.ringsChained += 1;
+        p.ringCharge = 0;
+        p.vy = -p.gravityDir * 11.5;
+        p.onGround = false;
+        this.audio.playRingJump(p.ringCombo);
+        this._spawnBurst(overlappingCircle.x, overlappingCircle.y, 16, '#ff1e56');
+        this._spawnRipple(overlappingCircle.x, overlappingCircle.y, '#ffde59', 2.4);
+        return false;
+      }
       if (p.mode === 'ship') {
         p.ringCombo += 1;
         p.ringsChained += 1;
@@ -1353,7 +1480,13 @@ export class GameEngine {
       if (p.mode === 'spider') {
         return this._executeSpiderWarp(true, null);
       }
-      if (p.mode === 'ship') {
+      if (p.mode === 'ship' || p.mode === 'ufo') {
+        p.ringCharge = 0;
+        return false;
+      }
+      if (p.mode === 'serrated_ball') {
+        p.gravityDir = -p.gravityDir;
+        p.vy = -p.gravityDir * 11.5;
         p.ringCharge = 0;
         return false;
       }
@@ -1483,7 +1616,11 @@ export class GameEngine {
         if (this.triggeredPads.has(ent.id)) continue;
         if (p.x + pw > ent.x && p.x < ent.x + ent.w && p.y <= ent.y + ent.h + 0.25 && p.y + ph > ent.y) {
           this.triggeredPads.add(ent.id);
-          const padVel = p.mode === 'ship' ? PHYSICS.SHIP_MAX_VEL * 0.9 : PHYSICS.PAD_JUMP_VEL;
+          const padVel = p.mode === 'ship'
+            ? PHYSICS.SHIP_MAX_VEL * 0.9
+            : p.mode === 'ufo'
+              ? PHYSICS.UFO_MAX_VEL * 0.85
+              : PHYSICS.PAD_JUMP_VEL;
           p.vy = padVel * p.gravityDir;
           p.onGround = false;
           p.coyoteTimer = 0;
@@ -1508,7 +1645,9 @@ export class GameEngine {
           this._applySpeedChange(ent.speedKey, true);
           const launchVel = p.mode === 'ship'
             ? PHYSICS.SHIP_MAX_VEL * 0.9
-            : ent.jumpVel || PHYSICS.SPEED_PAD_JUMP_VEL;
+            : p.mode === 'ufo'
+              ? PHYSICS.UFO_MAX_VEL * 0.85
+              : ent.jumpVel || PHYSICS.SPEED_PAD_JUMP_VEL;
           p.vy = launchVel * p.gravityDir;
           p.onGround = false;
           p.coyoteTimer = 0;
@@ -1540,7 +1679,7 @@ export class GameEngine {
           } else if (nextMode === 'swing') {
             p.waveAngle = 0;
             p.vy *= 0.35;
-          } else if (nextMode === 'ship') {
+          } else if (nextMode === 'ship' || nextMode === 'ufo') {
             p.waveAngle = 0;
             p.vy *= 0.35;
           }
@@ -1551,11 +1690,15 @@ export class GameEngine {
                 ? '#39ff14'
                 : nextMode === 'ball'
                   ? '#ff2a85'
-                  : nextMode === 'swing'
-                    ? '#00f5d4'
-                    : nextMode === 'ship'
-                      ? '#ffbe0b'
-                      : '#00f5ff';
+                  : nextMode === 'serrated_ball'
+                    ? '#ff1e56'
+                    : nextMode === 'swing'
+                      ? '#00f5d4'
+                      : nextMode === 'ship'
+                        ? '#ffbe0b'
+                        : nextMode === 'ufo'
+                          ? '#ff9e00'
+                          : '#00f5ff';
           const defaultLabel =
             nextMode === 'spider'
               ? 'SPIDER MODE'
@@ -1563,11 +1706,15 @@ export class GameEngine {
                 ? 'WAVE MODE'
                 : nextMode === 'ball'
                   ? 'BALL MODE'
-                  : nextMode === 'swing'
-                    ? 'SWING MODE'
-                    : nextMode === 'ship'
-                      ? 'SHIP MODE'
-                      : 'CUBE MODE';
+                  : nextMode === 'serrated_ball'
+                    ? 'SERRATED BALL'
+                    : nextMode === 'swing'
+                      ? 'SWING MODE'
+                      : nextMode === 'ship'
+                        ? 'SHIP MODE'
+                        : nextMode === 'ufo'
+                          ? 'UFO MODE'
+                          : 'CUBE MODE';
           this.zoneBanner = { text: ent.label || defaultLabel, timer: 1.5 };
           this.flash = 0.28;
           this.flashColor = portalColor;
@@ -1667,8 +1814,8 @@ export class GameEngine {
   _handlePointedHazards() {
     const p = this.player;
     // Slight inset on player hitbox (even sleeker in Wave dart mode!)
-    const insetX = p.mode === 'wave' ? 0.18 : p.mode === 'ship' ? 0.13 : 0.1;
-    const insetY = p.mode === 'wave' ? 0.18 : p.mode === 'ship' ? 0.12 : 0.08;
+    const insetX = p.mode === 'wave' ? 0.18 : p.mode === 'ship' ? 0.13 : p.mode === 'ufo' ? 0.12 : 0.1;
+    const insetY = p.mode === 'wave' ? 0.18 : p.mode === 'ship' ? 0.12 : p.mode === 'ufo' ? 0.12 : 0.08;
     const px1 = p.x + insetX;
     const py1 = p.y + insetY;
     const px2 = p.x + PHYSICS.PLAYER_W - insetX;

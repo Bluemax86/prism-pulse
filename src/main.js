@@ -86,12 +86,14 @@ function updateHud(info) {
     const isSpecialMode = info.mode && info.mode !== 'cube';
     hudModeBadge.classList.toggle('hidden', !isSpecialMode);
     if (isSpecialMode) {
-      hudModeBadge.textContent = info.mode.toUpperCase();
+      hudModeBadge.textContent = info.mode === 'serrated_ball' ? 'SERRATED' : info.mode.toUpperCase();
       hudModeBadge.classList.toggle('wave-badge', info.mode === 'wave');
       hudModeBadge.classList.toggle('spider-badge', info.mode === 'spider');
       hudModeBadge.classList.toggle('ball-badge', info.mode === 'ball');
+      hudModeBadge.classList.toggle('serrated-badge', info.mode === 'serrated_ball');
       hudModeBadge.classList.toggle('swing-badge', info.mode === 'swing');
       hudModeBadge.classList.toggle('ship-badge', info.mode === 'ship');
+      hudModeBadge.classList.toggle('ufo-badge', info.mode === 'ufo');
     }
   }
   if (hudMirrorBadge) {

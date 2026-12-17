@@ -1059,6 +1059,212 @@ function buildLevel5() {
   };
 }
 
+// =========================================================================
+// LEVEL 6: PRISM OVERLOAD (160 BPM | Base 8.2 | EXTREME 1x -> 10x CHAOS!)
+// First 50%: spike-heavy hard gauntlet.
+// Next 50%: 10 distinct escalating sections (1x -> 10x) cycling UFO, Ship,
+// Ball, and Serrated Ball with dense spikes, hybrid visuals & beat flashes!
+// =========================================================================
+function buildLevel6() {
+  const b = new LevelBuilder();
+
+  // === FIRST 50% (x = 0..260): Spike-Heavy Hard Opening ===
+  b.hint(2, 24, 'EXTREME LEVEL: SURVIVE THE SPIKE GAUNTLET TO REACH THE 50% 1x→10x DROP!');
+  b.spikes(11, 2, 0);
+  b.spikes(18, 2, 0);
+  b.square(24, 0, 3.2, 1);
+  b.spikes(27.2, 3, 0);
+  b.square(30.4, 0, 3.2, 2);
+  b.spikes(33.6, 5, 0);
+  b.circle(36.0, 2.8);
+  b.square(39.2, 0, 4.0, 1);
+  b.spikes(45, 2, 0);
+  b.spikes(52, 2, 0);
+
+  // Spike Canyon + Speed Pad Chain (Secret Coin 1!)
+  b.square(58, 0, 4.0, 1);
+  b.speedPad(60.8, 1, 'fast');
+  b.spikes(62, 18, 0);
+  b.circle(65.6, 3.25);
+  b.circle(71.4, 3.65, 0.78, 'hyper');
+  b.coin(74.8, 4.95, 0);
+  b.square(80, 0, 5.5, 1);
+  b.speedPortal(83.5, 'normal');
+
+  // Spike Staircase + Rotating Stars
+  b.spikes(88, 2, 0);
+  b.square(93, 0, 3, 1);
+  b.spikes(96, 2, 0);
+  b.square(98.5, 0, 3, 2);
+  b.spikes(101.5, 5, 0);
+  b.circle(104.0, 3.1);
+  b.square(107, 0, 3.8, 1);
+  b.star(114, 3.1, 0.68);
+  b.spikes(118, 2, 0);
+
+  // Mid-First-Half Checkpoint Gate + Gravity Spike Tunnel (x = 128..198)
+  b.gate(128, 'deepPrism', 'SPIKE BREACH');
+  b.tunnel(130, 198, 5.4, 'SPIKE BREACH');
+  b.spikes(135, 2, 0);
+  b.gravityPortal(140, -1, 'GRAVITY FLIP');
+  b.spikes(144, 12, 0);
+  b.spikeDown(148, 4.4);
+  b.spikeDown(149, 4.4);
+  b.spikeDown(157, 4.4);
+  b.spikeDown(158, 4.4);
+  b.gravityPortal(164, 1, 'NORMAL GRAVITY');
+  b.spikes(170, 2, 0);
+  b.square(176, 0, 3.2, 1);
+  b.spikes(179.2, 6, 0);
+  b.circle(182.0, 2.45);
+  b.square(186, 0, 4.0, 1);
+  b.spikes(192, 2, 0);
+
+  // Pre-Drop Hyper Wave Surge (x = 200..256, Secret Coin 2!)
+  b.gate(200, 'acidHyper', 'PRE-DROP SURGE');
+  b.tunnel(201, 252, 5.6, 'PRE-DROP SURGE');
+  b.modePortal(201, 'wave', 'WAVE SURGE');
+  b.speedPortal(204, 'fast');
+  b.spikes(210, 5, 0);
+  b.diamond(214, 1.5, 1.05);
+  b.spikeDown(221, 4.6);
+  b.spikeDown(222, 4.6);
+  b.spikeDown(223, 4.6);
+  b.diamond(223, 4.0, 1.05);
+  b.beatPillar(233, 2.1, 0.9, 1.25, 0.75, 2, 0);
+  b.diamond(243, 1.5, 1.05);
+  b.coin(243, 4.45, 1);
+  b.modePortal(252, 'cube', 'DROP PREP');
+  b.speedPortal(254, 'normal');
+
+  // === NEXT 50% (x = 260..520): 10 SECTIONS, 1x -> 10x SPEED, UFO / SHIP / BALL / SERRATED BALL! ===
+  b.hint(260, 294, '50% CHAOS DROP: 10 SECTIONS FROM 1x TO 10x — UFO, SHIP, BALL & SERRATED BALL!');
+  b.gate(260, 'crimsonOverdrive', '50% • 1x→10x OVERLOAD');
+  b.tunnel(260, 512, 5.8, '10x OVERLOAD');
+
+  // Section 1 (1x NORMAL — UFO): x = 260..278
+  b.modePortal(260, 'ufo', '1x UFO', 0.1, 5.6);
+  b.speedPortal(261.8, 'normal', 0.2, 5.4);
+  b.spikes(266, 5, 0);
+  b.diamond(271.5, 4.35, 1.0);
+  b.spikes(274, 3, 0);
+
+  // Section 2 (2x FAST — Ship): x = 278..298
+  b.modePortal(278, 'ship', '2x SHIP', 0.1, 5.6);
+  b.speedPortal(279.8, 'fast', 0.2, 5.4);
+  b.spikes(284, 4, 0);
+  b.diamond(286, 1.45, 1.0);
+  b.spikeDown(292, 4.8);
+  b.spikeDown(293, 4.8);
+  b.spikeDown(294, 4.8);
+  b.diamond(293.5, 4.25, 1.0);
+
+  // Section 3 (3x HYPER — Ball): x = 298..320
+  b.modePortal(298, 'ball', '3x BALL', 0.1, 5.6);
+  b.speedPortal(299.8, 'hyper', 0.2, 5.4);
+  b.spikes(305, 4, 0);
+  b.spikeDown(315, 4.8);
+  b.spikeDown(316, 4.8);
+  b.spikeDown(317, 4.8);
+  b.spikeDown(318, 4.8);
+
+  // Section 4 (4x TURBO — Serrated Ball): x = 320..343
+  b.modePortal(320, 'serrated_ball', '4x SERRATED', 0.1, 5.6);
+  b.speedPortal(321.8, 'turbo', 0.2, 5.4);
+  b.spikes(327, 4, 0);
+  b.spikeDown(337, 4.8);
+  b.spikeDown(338, 4.8);
+  b.spikeDown(339, 4.8);
+  b.spikeDown(340, 4.8);
+
+  // Section 5 (5x ULTRA — UFO): x = 343..368
+  b.modePortal(343, 'ufo', '5x UFO', 0.1, 5.6);
+  b.speedPortal(344.8, 'ultra', 0.2, 5.4);
+  b.spikes(350, 6, 0);
+  b.diamond(353, 1.45, 1.05);
+  b.spikeDown(361, 4.8);
+  b.spikeDown(362, 4.8);
+  b.spikeDown(363, 4.8);
+  b.spikeDown(364, 4.8);
+  b.diamond(363, 4.25, 1.05);
+
+  // Section 6 (6x WARP — Ship + Secret Coin 3!): x = 368..394
+  b.gate(367, 'acidHyper', '6x HYPER FLASH');
+  b.modePortal(368, 'ship', '6x SHIP', 0.1, 5.6);
+  b.speedPortal(369.8, 'warp', 0.2, 5.4);
+  b.spikes(376, 5, 0);
+  b.beatPillar(379, 2.1, 0.9, 1.2, 0.65, 2, 0);
+  b.spikes(386, 5, 0);
+  b.diamond(388.5, 1.45, 1.05);
+  b.coin(388.5, 4.45, 2);
+
+  // Section 7 (7x SONIC — Ball): x = 394..422
+  b.modePortal(394, 'ball', '7x BALL', 0.1, 5.6);
+  b.speedPortal(395.8, 'sonic', 0.2, 5.4);
+  b.spikes(403, 5, 0);
+  b.spikeDown(416, 4.8);
+  b.spikeDown(417, 4.8);
+  b.spikeDown(418, 4.8);
+  b.spikeDown(419, 4.8);
+  b.spikeDown(420, 4.8);
+
+  // Section 8 (8x MACH — Serrated Ball): x = 422..452
+  b.modePortal(422, 'serrated_ball', '8x SERRATED', 0.1, 5.6);
+  b.speedPortal(423.8, 'mach', 0.2, 5.4);
+  b.spikes(431, 5, 0);
+  b.spikeDown(444, 4.8);
+  b.spikeDown(445, 4.8);
+  b.spikeDown(446, 4.8);
+  b.spikeDown(447, 4.8);
+  b.spikeDown(448, 4.8);
+
+  // Section 9 (9x NOVA — UFO): x = 452..484
+  b.gate(451, 'violetTunnel', '9x→10x SINGULARITY');
+  b.modePortal(452, 'ufo', '9x UFO', 0.1, 5.6);
+  b.speedPortal(453.8, 'nova', 0.2, 5.4);
+  b.spikes(462, 6, 0);
+  b.diamond(465, 1.45, 1.05);
+  b.spikeDown(476, 4.8);
+  b.spikeDown(477, 4.8);
+  b.spikeDown(478, 4.8);
+  b.spikeDown(479, 4.8);
+  b.spikeDown(480, 4.8);
+  b.diamond(478, 4.25, 1.05);
+
+  // Section 10 (10x APEX — Ship Finale!): x = 484..512
+  b.modePortal(484, 'ship', '10x APEX SHIP', 0.1, 5.6);
+  b.speedPortal(485.8, 'apex', 0.2, 5.4);
+  b.spikes(493, 6, 0);
+  b.diamond(496, 1.45, 1.05);
+  b.spikeDown(504, 4.8);
+  b.spikeDown(505, 4.8);
+  b.spikeDown(506, 4.8);
+  b.spikeDown(507, 4.8);
+  b.spikeDown(508, 4.8);
+  b.diamond(506.5, 4.25, 1.05);
+
+  // Exit vortex
+  b.modePortal(512, 'cube', 'APEX', 0.1, 5.6);
+  b.speedPortal(514, 'normal', 0.2, 5.4);
+
+  return {
+    id: 'prism-overload',
+    index: 6,
+    name: 'PRISM OVERLOAD',
+    difficulty: 'EXTREME',
+    bpm: 160,
+    speed: 8.2,
+    trackIndex: 6,
+    accent: '#ff007f',
+    initialPalette: 'crimsonOverdrive',
+    backgroundTheme: 'hybrid',
+    initialMode: 'cube',
+    initialSpeed: 'normal',
+    description: 'Hard spike gauntlet leading into a crazy 50%–100% 10-section 1x→10x overload across UFO, Ship, Ball, and Serrated Ball.',
+    ...b.finish(520),
+  };
+}
+
 // Universal escalating tier modifier for all levels:
 // Tier 1 = balanced base level; each Normal Mode clear steps up speed, tempo, and obstacle intensity!
 export function applyTierScaling(level, tier = 1) {
@@ -1259,4 +1465,5 @@ export const LEVELS = [
   makeEscalatingLevel(buildLevel3),
   makeEscalatingLevel(buildLevel4),
   makeEscalatingLevel(buildLevel5),
+  makeEscalatingLevel(buildLevel6),
 ];

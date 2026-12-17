@@ -79,10 +79,12 @@ export class SynthRenderer {
     ctx.scale(this.dpr, this.dpr);
 
     const theme = eng.state !== 'menu' && eng.level ? eng.level.backgroundTheme : null;
+    const isCrazyHalf =
+      eng.state === 'playing' && theme === 'hybrid' && typeof eng.getProgress === 'function' && eng.getProgress() >= 50;
 
     // Beat-synced subtle camera micro-zoom pulse during gameplay (disabled for calm starter background)
     if (eng.state === 'playing' && theme !== 'calm' && beat > 0.02) {
-      const zoom = 1 + beat * 0.011;
+      const zoom = 1 + beat * (isCrazyHalf ? 0.018 : 0.011);
       ctx.translate(this.width * 0.5, this.height * 0.5);
       ctx.scale(zoom, zoom);
       ctx.translate(-this.width * 0.5, -this.height * 0.5);
@@ -97,6 +99,8 @@ export class SynthRenderer {
     // 1 & 2. Per-Level Custom Background Theme
     if (theme === 'calm') {
       this._drawCalmBackground(ctx, pal);
+    } else if (theme === 'hybrid') {
+      this._drawHybridBackground(ctx, pal, beat, t, isCrazyHalf);
     } else if (theme === 'subway') {
       this._drawSubwayBackground(ctx, pal, beat, t);
     } else if (theme === 'tesseract') {
@@ -179,6 +183,18 @@ export class SynthRenderer {
       ctx.globalAlpha = 1;
     }
 
+    // 10b. Crazy 50%-100% Beat-Synced Neon Strobe Wash (Hybrid Overload second half)
+    if (isCrazyHalf) {
+      const strobeColors = ['#ff007f', '#00f5ff', '#ccff00', '#ff5500', '#d946ef', '#ffbe0b'];
+      const beatIdx = Math.floor(t * 5.33) % strobeColors.length;
+      const strobePulse = Math.max(beat, Math.pow(0.5 + 0.5 * Math.sin(t * 22), 3) * 0.55);
+      const speedBoost = Math.min(1, Math.max(0.35, (eng.player.speedMult - 0.9) * 0.55));
+      ctx.fillStyle = strobeColors[beatIdx];
+      ctx.globalAlpha = Math.min(0.17, strobePulse * 0.14 * speedBoost);
+      ctx.fillRect(0, 0, this.width, this.height);
+      ctx.globalAlpha = 1;
+    }
+
     // Subtle synthwave vignette
     const vig = ctx.createRadialGradient(
       this.width * 0.5,
@@ -193,6 +209,121 @@ export class SynthRenderer {
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, this.width, this.height);
 
+    ctx.restore();
+  }
+
+  _drawHybridBackground(ctx, pal, beat, t, isCrazyHalf = false) {
+    // Hybrid background blending Sky/EQ (Neon Horizon), Tunnel Arches (Subway),
+    // 4D Tesseract (Hypercore), Corner Webs (Arachnid), and Prism Beams (Mirrors)!
+    const grad = ctx.createLinearGradient(0, 0, 0, this.groundScreenY);
+    grad.addColorStop(0, pal.skyTop);
+    grad.addColorStop(0.55, pal.skyMid);
+    grad.addColorStop(1, pal.skyBottom);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, this.width, this.groundScreenY + 2);
+
+    const w = this.width;
+    const h = this.groundScreenY;
+    const cam = this.engine.cameraX;
+    const energy = isCrazyHalf ? 1.65 : 1.0;
+
+    ctx.save();
+    // 1. Scrolling Subway-style Neon Tunnel Rib Arches
+    const archSpacing = Math.max(150, this.tilePx * 3.8);
+    const archOffset = ((cam * this.tilePx * 0.55) % archSpacing + archSpacing) % archSpacing;
+    ctx.strokeStyle = isCrazyHalf ? '#00f5ff' : pal.grid;
+    ctx.lineWidth = isCrazyHalf ? 2.4 : 1.6;
+    for (let ax = -archOffset; ax < w + archSpacing; ax += archSpacing) {
+      ctx.globalAlpha = (0.12 + beat * 0.12) * (isCrazyHalf ? 1.35 : 1);
+      ctx.beginPath();
+      ctx.moveTo(ax, h);
+      ctx.lineTo(ax + 26, h * 0.14);
+      ctx.lineTo(ax + archSpacing * 0.5, h * 0.06);
+      ctx.stroke();
+    }
+
+    // 2. Diagonal Mirror Prism Sweeping Light Beams
+    const beamColors = [pal.grid, pal.hazardStroke, '#00f5d4', '#ffbe0b'];
+    for (let i = 0; i < 4; i++) {
+      const bx = ((i * w * 0.28 + t * (isCrazyHalf ? 155 : 42)) % (w + 260)) - 130;
+      const bw = 42 + (i % 2) * 28;
+      ctx.globalAlpha = (0.06 + beat * 0.08) * energy;
+      ctx.fillStyle = beamColors[i % beamColors.length];
+      ctx.beginPath();
+      ctx.moveTo(bx, 0);
+      ctx.lineTo(bx + bw, 0);
+      ctx.lineTo(bx - h * 0.35 + bw, h);
+      ctx.lineTo(bx - h * 0.35, h);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 3. Corner Arachnid Neon Spiderweb Anchors
+    ctx.strokeStyle = pal.playerSecondary;
+    ctx.lineWidth = 1.2;
+    ctx.globalAlpha = 0.14 + beat * 0.08;
+    for (const side of [0, 1]) {
+      const ox = side === 0 ? 0 : w;
+      const dir = side === 0 ? 1 : -1;
+      for (let r = 1; r <= 4; r++) {
+        const rad = r * 44;
+        ctx.beginPath();
+        ctx.arc(ox, 0, rad, side === 0 ? 0 : Math.PI * 0.5, side === 0 ? Math.PI * 0.5 : Math.PI);
+        ctx.stroke();
+      }
+      for (let a = 0; a < 4; a++) {
+        const ang = (a / 3) * (Math.PI * 0.45) + 0.04;
+        ctx.beginPath();
+        ctx.moveTo(ox, 0);
+        ctx.lineTo(ox + dir * Math.cos(ang) * 185, Math.sin(ang) * 185);
+        ctx.stroke();
+      }
+    }
+
+    // 4. Center Rotating 4D Neon Tesseract (accelerates & flashes in the 50%-100% second half!)
+    const tcx = w * 0.5;
+    const tcy = h * 0.44;
+    const rotSpd = isCrazyHalf ? 1.85 : 0.72;
+    const a1 = t * rotSpd;
+    const a2 = t * rotSpd * 0.73;
+    const c1 = Math.cos(a1), s1 = Math.sin(a1);
+    const c2 = Math.cos(a2), s2 = Math.sin(a2);
+    const baseScale = Math.min(w, h) * (0.22 + beat * (isCrazyHalf ? 0.05 : 0.02));
+    const projected = this.tesseractVerts.map(([x, y, z, w4]) => {
+      const xw = x * c1 - w4 * s1;
+      const ww = x * s1 + w4 * c1;
+      const yz = y * c2 - z * s2;
+      const zz = y * s2 + z * c2;
+      const d4 = 1 / (2.7 - ww * 0.65);
+      const d3 = 1 / (3.1 - zz * d4 * 0.7);
+      return [tcx + xw * d4 * d3 * baseScale * 4.2, tcy + yz * d4 * d3 * baseScale * 4.2];
+    });
+    ctx.shadowColor = isCrazyHalf ? '#ff007f' : pal.grid;
+    ctx.shadowBlur = isCrazyHalf ? 20 + beat * 12 : 12;
+    ctx.lineWidth = isCrazyHalf ? 2.1 : 1.5;
+    for (const [ia, ib, isW] of this.tesseractEdges) {
+      const pa = projected[ia];
+      const pb = projected[ib];
+      ctx.strokeStyle = isW ? pal.hazardStroke : pal.grid;
+      ctx.globalAlpha = (isW ? 0.36 : 0.24) + beat * (isCrazyHalf ? 0.28 : 0.12);
+      ctx.beginPath();
+      ctx.moveTo(pa[0], pa[1]);
+      ctx.lineTo(pb[0], pb[1]);
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+
+    // 5. Audio-Reactive Horizon Equalizer Bars
+    const spectrum = this.audio.getSpectrum();
+    const barCount = spectrum.length;
+    const barW = w / barCount;
+    ctx.globalAlpha = (0.2 + beat * 0.14) * (isCrazyHalf ? 1.35 : 1);
+    for (let i = 0; i < barCount; i++) {
+      const lvl = spectrum[i] || 0.08;
+      const bh = (16 + lvl * this.tilePx * (isCrazyHalf ? 2.9 : 2.1)) * (0.85 + 0.15 * Math.sin(t * 3 + i));
+      ctx.fillStyle = i % 2 === 0 ? pal.grid : pal.hazardStroke;
+      ctx.fillRect(i * barW + 4, h - bh, barW - 8, bh);
+    }
     ctx.restore();
   }
 
@@ -1276,6 +1407,31 @@ export class SynthRenderer {
       ctx.beginPath();
       ctx.ellipse(half * 0.3, 0, half * 0.2, half * 0.3, 0, 0, Math.PI * 2);
       ctx.fill();
+    } else if (p.mode === 'ufo') {
+      ctx.rotate(-p.waveAngle);
+      ctx.scale(1, p.gravityDir);
+      ctx.beginPath();
+      ctx.ellipse(0, half * 0.12, half * 0.96, half * 0.34, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, -half * 0.06, half * 0.48, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (p.mode === 'serrated_ball') {
+      ctx.rotate(p.rotation);
+      const teeth = 14;
+      ctx.beginPath();
+      for (let i = 0; i < teeth * 2; i++) {
+        const rad = i % 2 === 0 ? half * 1.12 : half * 0.72;
+        const a = (i * Math.PI) / teeth;
+        if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
     } else if (p.mode === 'ship') {
       ctx.rotate(-p.waveAngle);
       ctx.scale(1, p.gravityDir);
@@ -1988,7 +2144,7 @@ export class SynthRenderer {
 
     if (speedMode) {
       // Speed-Change Jump Circle: draw forward speed chevrons inside + crisp speed tag!
-      const count = speedMode.chevrons;
+      const count = Math.min(speedMode.chevrons, 5);
       const spacing = count >= 4 ? baseR * (0.98 / count) : baseR * 0.26;
       const chevHalfW = count >= 4 ? baseR * 0.075 : baseR * 0.12;
       const chevHalfH = count >= 4 ? baseR * 0.17 : baseR * 0.22;
@@ -2080,7 +2236,7 @@ export class SynthRenderer {
     ctx.stroke();
 
     // Animated rising + forward speed chevrons above the pad
-    const count = mode.chevrons;
+    const count = Math.min(mode.chevrons, 5);
     const phase = (t * 3.2) % 1;
     const baseY = sy - sh - 8 - phase * this.tilePx * 0.55;
     ctx.globalAlpha = 1 - phase * 0.85;
@@ -2131,8 +2287,8 @@ export class SynthRenderer {
     ctx.fillStyle = grad;
     ctx.fillRect(-r * 0.28, -beamH * 0.5, r * 0.56, beamH);
 
-    // Animated GD-style forward chevrons (> / >> / >>> / >>>>> / >>>>>>)
-    const count = mode.chevrons;
+    // Animated GD-style forward chevrons (> / >> / >>> / up to 6 glyphs + exact Nx label)
+    const count = Math.min(mode.chevrons, 6);
     const spacing = count >= 4 ? r * (1.35 / count) : r * 0.42;
     const chevW = count >= 4 ? r * 0.16 : r * 0.26;
     const chevH = count >= 4 ? r * 0.38 : r * 0.52;
@@ -2174,30 +2330,40 @@ export class SynthRenderer {
     const isSpider = mode === 'spider';
     const isWave = mode === 'wave';
     const isBall = mode === 'ball';
+    const isSerrated = mode === 'serrated_ball';
     const isSwing = mode === 'swing';
     const isShip = mode === 'ship';
+    const isUfo = mode === 'ufo';
     const primary = isSpider
       ? '#c77dff'
       : isWave
         ? '#39ff14'
         : isBall
           ? '#ff2a85'
-          : isSwing
-            ? '#00f5d4'
-            : isShip
-              ? '#ffbe0b'
-              : '#00f5ff';
+          : isSerrated
+            ? '#ff1e56'
+            : isSwing
+              ? '#00f5d4'
+              : isShip
+                ? '#ffbe0b'
+                : isUfo
+                  ? '#ff9e00'
+                  : '#00f5ff';
     const secondary = isSpider
       ? '#ff2a85'
       : isWave
         ? '#00f5ff'
         : isBall
           ? '#ffb703'
-          : isSwing
-            ? '#ff6b35'
-            : isShip
-              ? '#ff5500'
-              : '#39ff14';
+          : isSerrated
+            ? '#ffde59'
+            : isSwing
+              ? '#ff6b35'
+              : isShip
+                ? '#ff5500'
+                : isUfo
+                  ? '#00f5ff'
+                  : '#39ff14';
     const cx = this.worldToScreenX(ent.x + ent.w * 0.5);
     const cy = this.worldToScreenY(ent.y + ent.h * 0.5);
     const rx = this.tilePx * 0.54;
@@ -2235,11 +2401,15 @@ export class SynthRenderer {
           ? 'rgba(57,255,20,0.42)'
           : isBall
             ? 'rgba(255,42,133,0.45)'
-            : isSwing
-              ? 'rgba(0,245,212,0.45)'
-              : isShip
-                ? 'rgba(255,190,11,0.45)'
-                : 'rgba(0,245,255,0.45)'
+            : isSerrated
+              ? 'rgba(255,30,86,0.48)'
+              : isSwing
+                ? 'rgba(0,245,212,0.45)'
+                : isShip
+                  ? 'rgba(255,190,11,0.45)'
+                  : isUfo
+                    ? 'rgba(255,158,0,0.45)'
+                    : 'rgba(0,245,255,0.45)'
     );
     aura.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = aura;
@@ -2252,7 +2422,21 @@ export class SynthRenderer {
     ctx.font = '900 11px Orbitron, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffffff';
-    const labelText = isSpider ? 'SPIDER' : isWave ? 'WAVE' : isBall ? 'BALL' : isSwing ? 'SWING' : isShip ? 'SHIP' : 'CUBE';
+    const labelText = isSpider
+      ? 'SPIDER'
+      : isWave
+        ? 'WAVE'
+        : isBall
+          ? 'BALL'
+          : isSerrated
+            ? 'SERRATED'
+            : isSwing
+              ? 'SWING'
+              : isShip
+                ? 'SHIP'
+                : isUfo
+                  ? 'UFO'
+                  : 'CUBE';
     this._drawUprightText(ctx, labelText, 0, -ry - 10);
 
     // Mini glyph inside portal
@@ -2321,6 +2505,33 @@ export class SynthRenderer {
       ctx.stroke();
       ctx.fillStyle = secondary;
       ctx.fillRect(-13, -1, 5, 4);
+    } else if (isUfo) {
+      ctx.fillStyle = secondary;
+      ctx.beginPath();
+      ctx.arc(0, -1, 6, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = primary;
+      ctx.beginPath();
+      ctx.ellipse(0, 3, 12, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (isSerrated) {
+      ctx.save();
+      ctx.rotate(t * 7);
+      ctx.fillStyle = primary;
+      ctx.beginPath();
+      for (let i = 0; i < 20; i++) {
+        const rad = i % 2 === 0 ? 12 : 6.5;
+        const a = (i * Math.PI) / 10;
+        if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     } else {
       ctx.fillStyle = primary;
       ctx.fillRect(-7, -7, 14, 14);
@@ -2676,7 +2887,18 @@ export class SynthRenderer {
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-    } else if (ghost.mode === 'spider' || ghost.mode === 'ball' || ghost.mode === 'swing') {
+    } else if (ghost.mode === 'ufo') {
+      ctx.scale(1, ghost.gravityDir);
+      ctx.beginPath();
+      ctx.ellipse(0, half * 0.14, half * 0.92, half * 0.34, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, -half * 0.04, half * 0.45, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (ghost.mode === 'spider' || ghost.mode === 'ball' || ghost.mode === 'swing' || ghost.mode === 'serrated_ball') {
       ctx.scale(1, ghost.gravityDir);
       ctx.beginPath();
       ctx.arc(0, 0, half * 0.72, 0, Math.PI * 2);
@@ -2836,18 +3058,18 @@ export class SynthRenderer {
   _drawSpeedLines(ctx, t) {
     const mult = this.engine.player.speedMult;
     const mode = SPEED_MODES[this.engine.player.speedKey] || SPEED_MODES.fast;
-    const intensity = Math.min(1.25, (mult - 1.15) * 2.5);
+    const intensity = Math.min(1.5, (mult - 1.15) * 2.5);
     ctx.save();
     ctx.strokeStyle = mode.color;
-    ctx.lineWidth = mult >= 1.65 ? 2.0 : 1.6;
-    const count = mult >= 1.65 ? 18 : 12;
+    ctx.lineWidth = mult >= 2.0 ? 2.4 : mult >= 1.65 ? 2.0 : 1.6;
+    const count = mult >= 2.0 ? 28 : mult >= 1.65 ? 18 : 12;
     for (let i = 0; i < count; i++) {
-      const band = i < count / 2 ? 0.08 + (i / (count / 2)) * 0.22 : 0.72 + ((i - count / 2) / (count / 2)) * 0.22;
+      const band = i < count / 2 ? 0.06 + (i / (count / 2)) * 0.28 : 0.68 + ((i - count / 2) / (count / 2)) * 0.26;
       const y = this.height * band;
-      const len = 70 + (i * 37) % 140;
-      const speed = 780 * mult + (i * 90);
+      const len = (mult >= 2.0 ? 110 : 70) + (i * 37) % 160;
+      const speed = 820 * mult + (i * 95);
       const x = this.width - (((t * speed + i * 211) % (this.width + len + 120)) - 60);
-      ctx.globalAlpha = Math.min(0.42, (0.14 + (i % 3) * 0.06) * intensity);
+      ctx.globalAlpha = Math.min(0.55, (0.14 + (i % 3) * 0.06) * intensity);
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.lineTo(x + len, y);
@@ -2870,12 +3092,20 @@ export class SynthRenderer {
       this._drawBallAvatar(ctx, pal, beat, t);
       return;
     }
+    if (p.mode === 'serrated_ball') {
+      this._drawSerratedBallAvatar(ctx, pal, beat, t);
+      return;
+    }
     if (p.mode === 'swing') {
       this._drawSwingAvatar(ctx, pal, beat, t);
       return;
     }
     if (p.mode === 'ship') {
       this._drawShipAvatar(ctx, pal, beat, t);
+      return;
+    }
+    if (p.mode === 'ufo') {
+      this._drawUfoAvatar(ctx, pal, beat, t);
       return;
     }
     const cx = this.worldToScreenX(p.x + PHYSICS.PLAYER_W * 0.5);
@@ -3237,6 +3467,130 @@ export class SynthRenderer {
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 1.4;
     ctx.strokeRect(-r * 0.14, -r * 0.42, r * 0.36, r * 0.32);
+
+    ctx.restore();
+  }
+
+  _drawUfoAvatar(ctx, pal, beat, t) {
+    const p = this.engine.player;
+    const cx = this.worldToScreenX(p.x + PHYSICS.PLAYER_W * 0.5);
+    const cy = this.worldToScreenY(p.y + PHYSICS.PLAYER_H * 0.5);
+    const r = PHYSICS.PLAYER_W * this.tilePx * 0.56;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(p.scaleX, p.scaleY * p.gravityDir);
+    ctx.rotate(-p.waveAngle * p.gravityDir);
+
+    // Subtle underside hover beam glow
+    const beamGlow = 0.55 + 0.35 * Math.sin(t * 28);
+    ctx.fillStyle = 'rgba(0, 245, 255, 0.25)';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.45, r * 0.35);
+    ctx.lineTo(-r * 0.72, r * (0.85 + beamGlow * 0.25));
+    ctx.lineTo(r * 0.72, r * (0.85 + beamGlow * 0.25));
+    ctx.lineTo(r * 0.45, r * 0.35);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing glass dome + mini pilot cube
+    ctx.shadowColor = '#00f5ff';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = 'rgba(0, 245, 255, 0.26)';
+    ctx.strokeStyle = '#00f5ff';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(0, -r * 0.04, r * 0.56, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = pal.playerPrimary;
+    ctx.fillRect(-r * 0.2, -r * 0.34, r * 0.4, r * 0.3);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(-r * 0.2, -r * 0.34, r * 0.4, r * 0.3);
+
+    // Metallic neon saucer rim
+    ctx.shadowColor = '#ff9e00';
+    ctx.shadowBlur = 18 + beat * 8;
+    ctx.fillStyle = '#141338';
+    ctx.strokeStyle = '#ff9e00';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.16, r * 1.04, r * 0.34, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Pulsing rim beacon lights
+    ctx.shadowBlur = 6;
+    const lights = [-0.62, -0.22, 0.22, 0.62];
+    lights.forEach((lx, idx) => {
+      const lit = Math.floor(t * 10 + idx) % 2 === 0;
+      ctx.fillStyle = lit ? '#ffffff' : '#00f5ff';
+      ctx.beginPath();
+      ctx.arc(r * lx, r * 0.16, r * 0.1, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.restore();
+  }
+
+  _drawSerratedBallAvatar(ctx, pal, beat, t) {
+    const p = this.engine.player;
+    const cx = this.worldToScreenX(p.x + PHYSICS.PLAYER_W * 0.5);
+    const cy = this.worldToScreenY(p.y + PHYSICS.PLAYER_H * 0.5);
+    const r = PHYSICS.PLAYER_W * this.tilePx * 0.56;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(p.scaleX, p.scaleY);
+    ctx.rotate(p.rotation);
+
+    // Outer razor-serrated sawblade teeth (14 curved jagged blades!)
+    const teeth = 14;
+    ctx.shadowColor = '#ff1e56';
+    ctx.shadowBlur = 20 + beat * 12;
+    ctx.fillStyle = '#240718';
+    ctx.strokeStyle = '#ff1e56';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    for (let i = 0; i < teeth * 2; i++) {
+      const isTip = i % 2 === 0;
+      const rad = isTip ? r * 1.14 : r * 0.72;
+      const a = (i * Math.PI) / teeth + (isTip ? 0.12 : 0);
+      if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner counter-accent gold energy ring
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#ffde59';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.56, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Cross-blade spokes
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * r * 0.2, Math.sin(a) * r * 0.2);
+      ctx.lineTo(Math.cos(a) * r * 0.54, Math.sin(a) * r * 0.54);
+      ctx.stroke();
+    }
+
+    // Blazing white-hot core
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.22, 0, Math.PI * 2);
+    ctx.fill();
 
     ctx.restore();
   }
