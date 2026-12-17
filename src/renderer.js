@@ -1,4 +1,4 @@
-import { ENTITY, PHYSICS, SPEED_MODES, TILE } from './constants.js';
+import { ENTITY, PHYSICS, SPEED_MODES, TILE } from './constants.js?v=2';
 
 export class SynthRenderer {
   constructor(canvas, engine, audio) {

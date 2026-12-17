@@ -1,8 +1,8 @@
-import { PHYSICS, SKIN_UNLOCKS, SPEED_MODES } from './constants.js';
-import { LEVELS } from './levels.js';
-import { SynthAudio } from './audio.js';
-import { GameEngine } from './engine.js';
-import { SynthRenderer } from './renderer.js';
+import { PHYSICS, SKIN_UNLOCKS, SPEED_MODES } from './constants.js?v=2';
+import { LEVELS } from './levels.js?v=2';
+import { SynthAudio } from './audio.js?v=2';
+import { GameEngine } from './engine.js?v=2';
+import { SynthRenderer } from './renderer.js?v=2';
 
 const canvas = document.getElementById('game-canvas');
 const hud = document.getElementById('hud');

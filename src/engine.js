@@ -1,5 +1,5 @@
-import { ENTITY, PHYSICS, SKIN_UNLOCKS, SPEED_MODES, STORAGE_KEY } from './constants.js';
-import { LEVELS, PALETTES } from './levels.js';
+import { ENTITY, PHYSICS, SKIN_UNLOCKS, SPEED_MODES, STORAGE_KEY } from './constants.js?v=2';
+import { LEVELS, PALETTES } from './levels.js?v=2';
 
 export function loadSaveData() {
   try {
@@ -772,8 +772,8 @@ export class GameEngine {
         this._spawnRipple(p.x + PHYSICS.PLAYER_W * 0.5, p.y + PHYSICS.PLAYER_H * 0.5, '#ffde59', 1.55);
       }
     } else if (p.mode === 'ufo') {
-      // UFO Mode: Flappy-style mid-air hops on every tap!
-      const wantsUfoHop = this.input.jumpJustPressed || (p.jumpBuffer > 0 && p.onGround);
+      // UFO Mode: Flappy-style mid-air hops on every tap (including buffered taps)!
+      const wantsUfoHop = this.input.jumpJustPressed || p.jumpBuffer > 0;
       if (wantsUfoHop) {
         p.vy = PHYSICS.UFO_JUMP_VEL * p.gravityDir;
         p.onGround = false;

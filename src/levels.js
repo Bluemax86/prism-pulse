@@ -1,4 +1,4 @@
-import { ENTITY, SPEED_MODES } from './constants.js';
+import { ENTITY, SPEED_MODES } from './constants.js?v=2';
 
 // Palette presets that levels & color-shift gates transition between smoothly
 export const PALETTES = {
@@ -1139,7 +1139,7 @@ function buildLevel6() {
 
   // === NEXT 50% (x = 260..520): 10 SECTIONS, 1x -> 10x SPEED, UFO / SHIP / BALL / SERRATED BALL! ===
   b.hint(260, 294, '50% CHAOS DROP: 10 SECTIONS FROM 1x TO 10x — UFO, SHIP, BALL & SERRATED BALL!');
-  b.gate(260, 'crimsonOverdrive', '50% • 1x→10x OVERLOAD');
+  b.gate(258.8, 'crimsonOverdrive', '50% • 1x→10x OVERLOAD');
   b.tunnel(260, 512, 5.8, '10x OVERLOAD');
 
   // Section 1 (1x NORMAL — UFO): x = 260..278
