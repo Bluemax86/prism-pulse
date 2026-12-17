@@ -78,8 +78,10 @@ export class SynthRenderer {
     ctx.save();
     ctx.scale(this.dpr, this.dpr);
 
-    // Beat-synced subtle camera micro-zoom pulse during gameplay
-    if (eng.state === 'playing' && beat > 0.02) {
+    const theme = eng.state !== 'menu' && eng.level ? eng.level.backgroundTheme : null;
+
+    // Beat-synced subtle camera micro-zoom pulse during gameplay (disabled for calm starter background)
+    if (eng.state === 'playing' && theme !== 'calm' && beat > 0.02) {
       const zoom = 1 + beat * 0.011;
       ctx.translate(this.width * 0.5, this.height * 0.5);
       ctx.scale(zoom, zoom);
@@ -93,8 +95,9 @@ export class SynthRenderer {
     }
 
     // 1 & 2. Per-Level Custom Background Theme
-    const theme = eng.state !== 'menu' && eng.level ? eng.level.backgroundTheme : null;
-    if (theme === 'subway') {
+    if (theme === 'calm') {
+      this._drawCalmBackground(ctx, pal);
+    } else if (theme === 'subway') {
       this._drawSubwayBackground(ctx, pal, beat, t);
     } else if (theme === 'tesseract') {
       this._drawTesseractBackground(ctx, pal, beat, t);
@@ -126,7 +129,7 @@ export class SynthRenderer {
     this._drawTunnelBackdrops(ctx, pal, beat, t);
 
     // 4. Perspective 3D Neon Grid Floor
-    this._drawNeonFloor(ctx, pal, beat);
+    this._drawNeonFloor(ctx, pal, theme === 'calm' ? 0 : beat);
 
     // 5. Checkpoint Crystals (Active in both Normal Mode gate checkpoints & Practice Mode!)
     if (eng.checkpoints.length > 0) {
@@ -171,7 +174,7 @@ export class SynthRenderer {
     // 10. Impact / Ring Flash Overlay
     if (eng.flash > 0.01) {
       ctx.fillStyle = eng.flashColor;
-      ctx.globalAlpha = eng.flash * 0.32;
+      ctx.globalAlpha = eng.flash * (theme === 'calm' ? 0.12 : 0.32);
       ctx.fillRect(0, 0, this.width, this.height);
       ctx.globalAlpha = 1;
     }
@@ -190,6 +193,35 @@ export class SynthRenderer {
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, this.width, this.height);
 
+    ctx.restore();
+  }
+
+  _drawCalmBackground(ctx, pal) {
+    // Minimal, non-distracting static twilight sky with soft horizon mist & sparse steady stars
+    const grad = ctx.createLinearGradient(0, 0, 0, this.groundScreenY);
+    grad.addColorStop(0, pal.skyTop);
+    grad.addColorStop(0.62, pal.skyMid);
+    grad.addColorStop(1, pal.skyBottom);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, this.width, this.groundScreenY + 2);
+
+    ctx.save();
+    ctx.fillStyle = '#d8f3ff';
+    ctx.globalAlpha = 0.18;
+    for (let i = 0; i < this.stars.length; i += 3) {
+      const s = this.stars[i];
+      ctx.beginPath();
+      ctx.arc(s.x * this.width, s.y * this.groundScreenY, s.r * 0.85, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const mistH = Math.max(40, this.groundScreenY * 0.24);
+    const mist = ctx.createLinearGradient(0, this.groundScreenY - mistH, 0, this.groundScreenY);
+    mist.addColorStop(0, 'rgba(92, 225, 230, 0)');
+    mist.addColorStop(1, 'rgba(92, 225, 230, 0.07)');
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = mist;
+    ctx.fillRect(0, this.groundScreenY - mistH, this.width, mistH);
     ctx.restore();
   }
 

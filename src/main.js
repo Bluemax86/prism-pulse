@@ -267,8 +267,12 @@ function renderLevelCards() {
     card.style.setProperty('--card-accent', lvl.accent);
     card.dataset.levelIndex = String(idx);
 
-    const statusTag =
-      currentTier === 1
+    const isStarter = !baseLvl.isEscalating;
+    const statusTag = isStarter
+      ? stats.completed
+        ? 'PRACTICE START • ★'
+        : 'PRACTICE START • 1x'
+      : currentTier === 1
         ? `TIER 1 • ${lvl.difficulty}`
         : currentTier >= 5
           ? `TIER ${currentTier} • 5x/6x + SHIP`
@@ -276,11 +280,23 @@ function renderLevelCards() {
     const coinDots = (stats.coins || [false, false, false])
       .map((c) => `<span class="card-coin ${c ? 'collected' : ''}">★</span>`)
       .join('');
-    const ctaText = selectedPracticeMode ? `PRACTICE TIER ${currentTier}` : `PLAY TIER ${currentTier}`;
+    const ctaText = isStarter
+      ? selectedPracticeMode
+        ? 'PRACTICE STARTER'
+        : 'PLAY STARTER'
+      : selectedPracticeMode
+        ? `PRACTICE TIER ${currentTier}`
+        : `PLAY TIER ${currentTier}`;
     const resetBtnHtml =
-      currentTier > 1
+      !isStarter && currentTier > 1
         ? `<button class="card-reset-btn" type="button" title="Reset ${lvl.name} back to Tier 1">↺ T1</button>`
         : '';
+    const metaRight = isStarter
+      ? '10 SPIKES • QUICK START'
+      : `${lvl.tunnels.length} TUNNEL${lvl.tunnels.length === 1 ? '' : 'S'}`;
+    const metaLeft = isStarter
+      ? `${lvl.bpm} BPM • 1x SPEED`
+      : `${lvl.bpm} BPM • SPD ${lvl.speed}${currentTier >= 5 ? ' • OVERDRIVE' : ''}`;
 
     card.innerHTML = `
       <div class="level-header">
@@ -293,8 +309,8 @@ function renderLevelCards() {
       <div class="level-name">${lvl.name}</div>
       <div class="level-desc">${lvl.description}</div>
       <div class="level-meta">
-        <span>${lvl.bpm} BPM • SPD ${lvl.speed}${currentTier >= 5 ? ' • OVERDRIVE' : ''}</span>
-        <span>${lvl.tunnels.length} TUNNEL${lvl.tunnels.length === 1 ? '' : 'S'}</span>
+        <span>${metaLeft}</span>
+        <span>${metaRight}</span>
       </div>
       <div class="level-bars">
         <div class="mini-bar-row">
@@ -387,7 +403,15 @@ function showLevelComplete(result) {
   completeMode.textContent = result.practiceMode ? 'PRACTICE' : 'NORMAL';
 
   const hasNext = result.level.index + 1 < LEVELS.length;
-  if (!result.practiceMode) {
+  if (!result.level.isEscalating) {
+    completeKicker.textContent = result.practiceMode ? 'PRACTICE COMPLETE' : 'STARTER COMPLETE';
+    completeBadge.textContent = 'GREAT JOB! ★';
+    completeNote.textContent =
+      'Awesome warm-up! Play again anytime or jump into Neon Horizon for the next challenge.';
+    if (btnReplay) btnReplay.textContent = 'PLAY AGAIN';
+    btnNextLevel.textContent = 'NEXT LEVEL';
+    btnNextLevel.classList.toggle('hidden', !hasNext);
+  } else if (!result.practiceMode) {
     completeKicker.textContent = `TIER ${result.completedTier} COMPLETE`;
     completeBadge.textContent = result.nextTier === 5 ? 'OVERDRIVE UNLOCKED: TIER 5 ↑' : `NEXT: TIER ${result.nextTier} ↑`;
     completeNote.textContent =

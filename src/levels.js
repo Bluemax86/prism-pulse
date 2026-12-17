@@ -154,6 +154,25 @@ export const PALETTES = {
     playerSecondary: '#ff6b35',
     tunnelTint: 'rgba(6, 16, 40, 0.64)',
   },
+  calmStarter: {
+    name: 'Calm Starter',
+    skyTop: '#070b1d',
+    skyMid: '#0e1733',
+    skyBottom: '#162447',
+    sunTop: '#8ecae6',
+    sunBottom: '#4cc9f0',
+    grid: '#3a6ea5',
+    ground: '#091024',
+    groundLine: '#5ce1e6',
+    squareFill: '#10294a',
+    squareStroke: '#5ce1e6',
+    hazardFill: '#3f0c24',
+    hazardStroke: '#ff5c8a',
+    circleColor: '#ffe066',
+    playerPrimary: '#5ce1e6',
+    playerSecondary: '#ff5c8a',
+    tunnelTint: 'rgba(9, 16, 36, 0.55)',
+  },
 };
 
 // Clean DSL helper for authoring precise geometric level layouts
@@ -337,6 +356,69 @@ class LevelBuilder {
 }
 
 // =========================================================================
+// LEVEL 0: FIRST STEPS (108 BPM | Speed 6.0 | Starter Practice Level)
+// Quick, calm 1x speed warm-up: 10 solo spikes, safe landing blocks, calm sky
+// =========================================================================
+function buildStarterLevel() {
+  const b = new LevelBuilder();
+
+  b.hint(1, 18, 'TAP SPACE OR CLICK ON THE GLOWING ARROWS TO HOP OVER SPIKES!');
+  b.jumpMarker(10.6, 0);
+  b.spikeSmall(12, 0);
+  b.jumpMarker(22.6, 0);
+  b.spikeSmall(24, 0);
+  b.jumpMarker(34.6, 0);
+  b.spikeSmall(36, 0);
+  b.coin(36.5, 2.0, 0);
+  b.jumpMarker(46.6, 0);
+  b.spike(48, 0);
+
+  b.hint(53, 74, 'SAFE BLUE SQUARES ARE FOR LANDING — ONLY JUMP OVER PINK SPIKES!');
+  b.jumpMarker(56.6, 0);
+  b.square(58, 0, 5.5, 1);
+  b.jumpMarker(68.6, 0);
+  b.spikeSmall(70, 0);
+
+  b.gate(77, 'calmStarter', 'HALFWAY CHECKPOINT');
+  b.jumpMarker(84.6, 0);
+  b.spikeSmall(86, 0);
+  b.jumpMarker(94.6, 0);
+  b.square(96, 0, 6.0, 1);
+  b.coin(99.0, 1.55, 1);
+  b.jumpMarker(107.6, 0);
+  b.spike(109, 0);
+  b.jumpMarker(119.6, 0);
+  b.spikeSmall(121, 0);
+  b.jumpMarker(131.6, 0);
+  b.spike(133, 0);
+  b.coin(133.5, 2.1, 2);
+  b.jumpMarker(142.6, 0);
+  b.spikeSmall(144, 0);
+
+  return {
+    id: 'first-steps',
+    index: 0,
+    name: 'FIRST STEPS',
+    hudName: 'FIRST STEPS',
+    difficulty: 'STARTER',
+    bpm: 108,
+    speed: 6.0,
+    trackIndex: 5,
+    accent: '#5ce1e6',
+    initialPalette: 'calmStarter',
+    backgroundTheme: 'calm',
+    initialMode: 'cube',
+    initialSpeed: 'normal',
+    tier: 1,
+    isEscalating: false,
+    isStarterPractice: true,
+    hasOverdrive: false,
+    description: 'A quick, calm 1x starter practice run with gentle single hops, glowing jump cues, and a non-distracting background.',
+    ...b.finish(154),
+  };
+}
+
+// =========================================================================
 // LEVEL 1: NEON HORIZON (128 BPM | Speed 7.4 tiles/s | Friendly & Rhythmic)
 // Teaches spikes -> squares -> jump-through circles -> neon tunnel -> finale
 // =========================================================================
@@ -439,7 +521,7 @@ function buildLevel1() {
 
   return {
     id: 'neon-horizon',
-    index: 0,
+    index: 1,
     name: 'NEON HORIZON',
     difficulty: 'NORMAL',
     bpm: 128,
@@ -559,7 +641,7 @@ function buildLevel2() {
 
   return {
     id: 'prism-tunnel',
-    index: 1,
+    index: 2,
     name: 'PRISM TUNNEL',
     difficulty: 'HARD',
     bpm: 138,
@@ -690,7 +772,7 @@ function buildLevel3() {
 
   return {
     id: 'hypercore',
-    index: 2,
+    index: 3,
     name: 'HYPERCORE',
     difficulty: 'INSANE',
     bpm: 148,
@@ -840,7 +922,7 @@ function buildLevel4() {
 
   return {
     id: 'arachnid-velocity',
-    index: 3,
+    index: 4,
     name: 'ARACHNID VELOCITY',
     difficulty: 'SPIDER',
     bpm: 142,
@@ -961,7 +1043,7 @@ function buildLevel5() {
 
   return {
     id: 'mirror-swing',
-    index: 4,
+    index: 5,
     name: 'MIRROR SWING',
     difficulty: 'SWING',
     bpm: 136,
@@ -1114,7 +1196,7 @@ export function applyTierScaling(level, tier = 1) {
     add({ type: ENTITY.CIRCLE, x: Number(midBoostX.toFixed(2)), y: 2.8, radius: 0.85, speedKey: 'warp', jumpVel: null });
     add({ type: ENTITY.SPEED_PORTAL, x: Number((midBoostX + 1.0).toFixed(2)), y: 0.2, w: 0.9, h: 5.2, speedKey: 'warp' });
 
-    if (level.index === 4) {
+    if (level.id === 'mirror-swing') {
       add({ type: ENTITY.MIRROR_PORTAL, x: Number((midBoostX + 2.5).toFixed(2)), y: 0.1, w: 0.95, h: 5.4, mirrorDir: -1, label: '◀ L MIRROR' });
     }
 
@@ -1139,7 +1221,7 @@ export function applyTierScaling(level, tier = 1) {
     add({ type: ENTITY.DIAMOND, x: obs4X, y: altLowFirst ? 1.45 : 4.2, w: 1.05, h: 1.05 });
     add({ type: ENTITY.DIAMOND, x: obs5X, y: altLowFirst ? 4.2 : 1.45, w: 1.05, h: 1.05 });
 
-    if (level.index === 4) {
+    if (level.id === 'mirror-swing') {
       add({ type: ENTITY.MIRROR_PORTAL, x: shipEndX - 4, y: 0.1, w: 0.95, h: 5.4, mirrorDir: 1, label: 'R ▶ APEX' });
     }
 
@@ -1171,6 +1253,7 @@ function makeEscalatingLevel(builderFn) {
 }
 
 export const LEVELS = [
+  buildStarterLevel(),
   makeEscalatingLevel(buildLevel1),
   makeEscalatingLevel(buildLevel2),
   makeEscalatingLevel(buildLevel3),

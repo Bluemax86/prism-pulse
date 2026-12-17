@@ -111,6 +111,28 @@ const TRACKS = [
     leadWave: 'sawtooth',
     bassCutoff: 1020,
   },
+  {
+    name: 'First Steps',
+    bpm: 108,
+    soft: true,
+    // C major -> G -> Am -> F (calm, bright, gentle starter groove)
+    bassRoots: [36, 31, 33, 29], // C2, G1, A1, F1
+    chords: [
+      [60, 64, 67], // C
+      [55, 59, 62], // G
+      [57, 60, 64], // Am
+      [53, 57, 60], // F
+    ],
+    lead: [
+      72, 0, 0, 0, 76, 0, 0, 0, 79, 0, 0, 0, 76, 0, 0, 0,
+      74, 0, 0, 0, 71, 0, 0, 0, 74, 0, 0, 0, 71, 0, 0, 0,
+      72, 0, 0, 0, 76, 0, 0, 0, 81, 0, 0, 0, 76, 0, 0, 0,
+      77, 0, 0, 0, 72, 0, 0, 0, 76, 0, 0, 0, 72, 0, 0, 0,
+    ],
+    arpOffsets: [0, 4, 7, 12, 7, 4, 0, 7],
+    leadWave: 'triangle',
+    bassCutoff: 580,
+  },
 ];
 
 export class SynthAudio {
@@ -240,7 +262,7 @@ export class SynthAudio {
     }
 
     // Crisp Hi-Hats: off-beats & 16th accents
-    if (stepInBar % 2 === 1 || (this.trackIndex >= 2 && stepInBar % 2 === 0)) {
+    if (stepInBar % 2 === 1 || (!track.soft && this.trackIndex >= 2 && stepInBar % 2 === 0)) {
       this._triggerHat(time, stepInBar % 4 === 2 ? 0.11 : 0.055);
       this._bumpEq(11, 16, 0.65);
     }
