@@ -1,8 +1,8 @@
-import { PHYSICS, SKIN_UNLOCKS, SPEED_MODES } from './constants.js?v=2';
-import { LEVELS } from './levels.js?v=2';
-import { SynthAudio } from './audio.js?v=2';
-import { GameEngine } from './engine.js?v=2';
-import { SynthRenderer } from './renderer.js?v=2';
+import { PHYSICS, SKIN_UNLOCKS, SPEED_MODES } from './constants.js?v=3';
+import { LEVELS } from './levels.js?v=3';
+import { SynthAudio } from './audio.js?v=3';
+import { GameEngine } from './engine.js?v=3';
+import { SynthRenderer } from './renderer.js?v=3';
 
 const canvas = document.getElementById('game-canvas');
 const hud = document.getElementById('hud');
@@ -69,14 +69,35 @@ const renderer = new SynthRenderer(canvas, engine, audio);
 // Expose for clean debugging/verification
 window.__PRISM_PULSE__ = { engine, audio, renderer, LEVELS };
 
+let lastMarkersKey = '';
+let lastLevelName = '';
+let lastAttemptStr = '';
+let lastRingsStr = '';
+let lastProgressStr = '';
+
 function updateHud(info) {
-  hudLevelName.textContent = info.levelName;
-  hudAttempt.textContent = String(info.attempt);
-  hudRings.textContent = String(info.rings);
+  if (lastLevelName !== info.levelName) {
+    lastLevelName = info.levelName;
+    hudLevelName.textContent = info.levelName;
+  }
+  const attemptStr = String(info.attempt);
+  if (lastAttemptStr !== attemptStr) {
+    lastAttemptStr = attemptStr;
+    hudAttempt.textContent = attemptStr;
+  }
+  const ringsStr = String(info.rings);
+  if (lastRingsStr !== ringsStr) {
+    lastRingsStr = ringsStr;
+    hudRings.textContent = ringsStr;
+  }
 
   const pct = Math.min(100, Math.max(0, info.progress));
   progressFill.style.width = `${pct.toFixed(1)}%`;
-  progressText.textContent = `${Math.floor(pct)}%`;
+  const pctStr = `${Math.floor(pct)}%`;
+  if (lastProgressStr !== pctStr) {
+    lastProgressStr = pctStr;
+    progressText.textContent = pctStr;
+  }
 
   hudPracticeBadge.classList.toggle('hidden', !info.practiceMode);
   btnCpAdd.classList.toggle('hidden', !info.practiceMode);
@@ -121,23 +142,29 @@ function updateHud(info) {
     });
   }
 
-  // Render gate checkpoint markers & active checkpoints on the progress bar (both Normal & Practice!)
-  checkpointMarkers.innerHTML = '';
-  if (info.gateMarkers && info.gateMarkers.length > 0) {
-    for (const gm of info.gateMarkers) {
-      const dot = document.createElement('div');
-      dot.className = gm.reached ? 'cp-marker gate-reached' : 'cp-marker gate-upcoming';
-      dot.style.left = `${Math.min(100, Math.max(0, gm.pct))}%`;
-      checkpointMarkers.appendChild(dot);
+  // Only rebuild checkpoint/gate marker DOM nodes when markers actually change!
+  const gateKey = info.gateMarkers ? info.gateMarkers.map((g) => `${g.pct.toFixed(1)}:${g.reached ? 1 : 0}`).join('|') : '';
+  const cpKey = info.checkpoints ? info.checkpoints.filter((c) => !c.isGate).map((c) => c.pct.toFixed(1)).join('|') : '';
+  const markersKey = `${gateKey}#${cpKey}`;
+  if (markersKey !== lastMarkersKey) {
+    lastMarkersKey = markersKey;
+    checkpointMarkers.innerHTML = '';
+    if (info.gateMarkers && info.gateMarkers.length > 0) {
+      for (const gm of info.gateMarkers) {
+        const dot = document.createElement('div');
+        dot.className = gm.reached ? 'cp-marker gate-reached' : 'cp-marker gate-upcoming';
+        dot.style.left = `${Math.min(100, Math.max(0, gm.pct))}%`;
+        checkpointMarkers.appendChild(dot);
+      }
     }
-  }
-  if (info.checkpoints && info.checkpoints.length > 0) {
-    for (const cp of info.checkpoints) {
-      if (cp.isGate) continue; // already shown as a glowing gate marker
-      const dot = document.createElement('div');
-      dot.className = 'cp-marker';
-      dot.style.left = `${Math.min(100, Math.max(0, cp.pct))}%`;
-      checkpointMarkers.appendChild(dot);
+    if (info.checkpoints && info.checkpoints.length > 0) {
+      for (const cp of info.checkpoints) {
+        if (cp.isGate) continue; // already shown as a glowing gate marker
+        const dot = document.createElement('div');
+        dot.className = 'cp-marker';
+        dot.style.left = `${Math.min(100, Math.max(0, cp.pct))}%`;
+        checkpointMarkers.appendChild(dot);
+      }
     }
   }
 }

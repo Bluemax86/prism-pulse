@@ -1,5 +1,5 @@
-import { ENTITY, PHYSICS, SKIN_UNLOCKS, SPEED_MODES, STORAGE_KEY } from './constants.js?v=2';
-import { LEVELS, PALETTES } from './levels.js?v=2';
+import { ENTITY, PHYSICS, SKIN_UNLOCKS, SPEED_MODES, STORAGE_KEY } from './constants.js?v=3';
+import { LEVELS, PALETTES } from './levels.js?v=3';
 
 export function loadSaveData() {
   try {
@@ -121,6 +121,8 @@ export class GameEngine {
     this.cameraX = -3;
     this.cameraY = 0;
     this.activeHint = '';
+    this._levelGates = [];
+    this._hudTick = 0;
   }
 
   setSkin(skinIdx) {
@@ -188,22 +190,33 @@ export class GameEngine {
     const id = this.level.id;
     const prev = this.getLevelStats(id);
     const rounded = Math.min(100, Math.max(0, Math.floor(pct)));
+    let changed = false;
     if (this.practiceMode) {
-      prev.bestPractice = Math.max(prev.bestPractice || 0, rounded);
+      if (rounded > (prev.bestPractice || 0)) {
+        prev.bestPractice = rounded;
+        changed = true;
+      }
     } else {
       const isNewRecord = rounded > (prev.bestNormal || 0) || (completed && !prev.completed);
-      prev.bestNormal = Math.max(prev.bestNormal || 0, rounded);
+      if (rounded > (prev.bestNormal || 0)) {
+        prev.bestNormal = rounded;
+        changed = true;
+      }
       if (completed) {
         prev.bestNormal = 100;
         prev.completed = true;
         prev.clears = (prev.clears || 0) + 1;
+        changed = true;
       }
       if (saveGhost && this.currentRunSamples.length >= 4 && (isNewRecord || prev.bestGhost.length === 0)) {
         prev.bestGhost = this.currentRunSamples.slice();
+        changed = true;
       }
     }
-    this.saveData.levels[id] = prev;
-    saveProgressData(this.saveData);
+    if (changed) {
+      this.saveData.levels[id] = prev;
+      saveProgressData(this.saveData);
+    }
   }
 
   _encodeMode(mode) {
@@ -491,6 +504,8 @@ export class GameEngine {
 
     this.cameraX = this.player.x - 4.2;
     this.cameraY = 0;
+    this._levelGates = this.level.entities.filter((e) => e.type === ENTITY.GATE);
+    this._hudTick = 0;
     this.trail = [];
     this.waveTrail = [];
     this.spiderWarps = [];
@@ -588,12 +603,11 @@ export class GameEngine {
   _emitHud() {
     if (this.callbacks.onHudUpdate) {
       const savedStats = this.getLevelStats(this.level.id);
-      const gatePcts = this.level.entities
-        .filter((e) => e.type === ENTITY.GATE)
-        .map((e) => ({
-          pct: Math.min(100, Math.max(0, (e.x / this.level.length) * 100)),
-          reached: this.triggeredGates.has(e.id),
-        }));
+      const gates = this._levelGates.length > 0 ? this._levelGates : this.level.entities.filter((e) => e.type === ENTITY.GATE);
+      const gatePcts = gates.map((e) => ({
+        pct: Math.min(100, Math.max(0, (e.x / this.level.length) * 100)),
+        reached: this.triggeredGates.has(e.id),
+      }));
       this.callbacks.onHudUpdate({
         levelName: this.level.hudName || this.level.name,
         practiceMode: this.practiceMode,
@@ -1125,7 +1139,10 @@ export class GameEngine {
       this._triggerLevelComplete();
     } else {
       this._recordProgress(pct, false);
-      this._emitHud();
+      if (++this._hudTick >= 4) {
+        this._hudTick = 0;
+        this._emitHud();
+      }
     }
 
     this.input.jumpJustPressed = false;
@@ -1347,6 +1364,7 @@ export class GameEngine {
       if (showBanner) {
         this.zoneBanner = { text: mode.label, timer: 1.15 };
       }
+      this._emitHud();
     }
   }
 
@@ -1721,6 +1739,7 @@ export class GameEngine {
           this.audio.playModePortal(nextMode);
           this._spawnBurst(p.x + pw * 0.5, p.y + ph * 0.5, 20, portalColor);
           this._spawnRipple(p.x + pw * 0.5, p.y + ph * 0.5, portalColor, 3.2);
+          this._emitHud();
         }
       } else if (ent.type === ENTITY.MIRROR_PORTAL) {
         if (this.triggeredPortals.has(ent.id)) continue;
@@ -1738,6 +1757,7 @@ export class GameEngine {
           this.audio.playMirrorPortal(nextMirror === -1);
           this._spawnBurst(p.x + pw * 0.5, p.y + ph * 0.5, 18, mirrorColor);
           this._spawnRipple(p.x + pw * 0.5, p.y + ph * 0.5, mirrorColor, 3.1);
+          this._emitHud();
         }
       } else if (ent.type === ENTITY.GRAVITY_PORTAL) {
         if (this.triggeredPortals.has(ent.id)) continue;
@@ -1759,6 +1779,7 @@ export class GameEngine {
           this.audio.playGravityFlip(nextGrav === -1);
           this._spawnBurst(p.x + pw * 0.5, p.y + ph * 0.5, 16, gravColor);
           this._spawnRipple(p.x + pw * 0.5, p.y + ph * 0.5, gravColor, 2.8);
+          this._emitHud();
         }
       } else if (ent.type === ENTITY.COIN) {
         if (this.collectedCoinIds.has(ent.id)) continue;
@@ -1785,6 +1806,7 @@ export class GameEngine {
           this._spawnBurst(ent.x, ent.y, 22, '#ffde59');
           this._spawnBurst(ent.x, ent.y, 12, '#00f5ff');
           this._spawnRipple(ent.x, ent.y, '#ffde59', 2.8);
+          this._emitHud();
         }
       } else if (ent.type === ENTITY.GATE) {
         if (this.triggeredGates.has(ent.id)) continue;
@@ -1806,6 +1828,7 @@ export class GameEngine {
           this.flashColor = this.targetPalette.grid;
           this.audio.playGate();
           this._spawnRipple(p.x + pw * 0.5, p.y + ph * 0.5, this.targetPalette.grid, 3.0);
+          this._emitHud();
         }
       }
     }
@@ -2013,6 +2036,9 @@ export class GameEngine {
   }
 
   _updateParticles(dt) {
+    if (this.particles.length > 120) {
+      this.particles.splice(0, this.particles.length - 120);
+    }
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const pt = this.particles[i];
       pt.life -= dt;

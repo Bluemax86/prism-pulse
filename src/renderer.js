@@ -1,4 +1,4 @@
-import { ENTITY, PHYSICS, SPEED_MODES, TILE } from './constants.js?v=2';
+import { ENTITY, PHYSICS, SPEED_MODES, TILE } from './constants.js?v=3';
 
 export class SynthRenderer {
   constructor(canvas, engine, audio) {
@@ -258,29 +258,30 @@ export class SynthRenderer {
       ctx.fill();
     }
 
-    // 3. Corner Arachnid Neon Spiderweb Anchors
+    // 3. Corner Arachnid Neon Spiderweb Anchors (batched into 1 stroke call!)
     ctx.strokeStyle = pal.playerSecondary;
     ctx.lineWidth = 1.2;
     ctx.globalAlpha = 0.14 + beat * 0.08;
+    ctx.beginPath();
     for (const side of [0, 1]) {
       const ox = side === 0 ? 0 : w;
       const dir = side === 0 ? 1 : -1;
       for (let r = 1; r <= 4; r++) {
         const rad = r * 44;
-        ctx.beginPath();
-        ctx.arc(ox, 0, rad, side === 0 ? 0 : Math.PI * 0.5, side === 0 ? Math.PI * 0.5 : Math.PI);
-        ctx.stroke();
+        const startA = side === 0 ? 0 : Math.PI * 0.5;
+        const endA = side === 0 ? Math.PI * 0.5 : Math.PI;
+        ctx.moveTo(ox + Math.cos(startA) * rad, Math.sin(startA) * rad);
+        ctx.arc(ox, 0, rad, startA, endA);
       }
       for (let a = 0; a < 4; a++) {
         const ang = (a / 3) * (Math.PI * 0.45) + 0.04;
-        ctx.beginPath();
         ctx.moveTo(ox, 0);
         ctx.lineTo(ox + dir * Math.cos(ang) * 185, Math.sin(ang) * 185);
-        ctx.stroke();
       }
     }
+    ctx.stroke();
 
-    // 4. Center Rotating 4D Neon Tesseract (accelerates & flashes in the 50%-100% second half!)
+    // 4. Center Rotating 4D Neon Tesseract (batched fake-bloom, ZERO GPU shadowBlur!)
     const tcx = w * 0.5;
     const tcy = h * 0.44;
     const rotSpd = isCrazyHalf ? 1.85 : 0.72;
@@ -298,20 +299,27 @@ export class SynthRenderer {
       const d3 = 1 / (3.1 - zz * d4 * 0.7);
       return [tcx + xw * d4 * d3 * baseScale * 4.2, tcy + yz * d4 * d3 * baseScale * 4.2];
     });
-    ctx.shadowColor = isCrazyHalf ? '#ff007f' : pal.grid;
-    ctx.shadowBlur = isCrazyHalf ? 20 + beat * 12 : 12;
-    ctx.lineWidth = isCrazyHalf ? 2.1 : 1.5;
-    for (const [ia, ib, isW] of this.tesseractEdges) {
-      const pa = projected[ia];
-      const pb = projected[ib];
-      ctx.strokeStyle = isW ? pal.hazardStroke : pal.grid;
-      ctx.globalAlpha = (isW ? 0.36 : 0.24) + beat * (isCrazyHalf ? 0.28 : 0.12);
+    ctx.shadowBlur = 0;
+    ctx.lineCap = 'round';
+    for (const isWPass of [false, true]) {
       ctx.beginPath();
-      ctx.moveTo(pa[0], pa[1]);
-      ctx.lineTo(pb[0], pb[1]);
+      for (const [ia, ib, isW] of this.tesseractEdges) {
+        if (isW !== isWPass) continue;
+        const pa = projected[ia];
+        const pb = projected[ib];
+        ctx.moveTo(pa[0], pa[1]);
+        ctx.lineTo(pb[0], pb[1]);
+      }
+      ctx.strokeStyle = isWPass ? pal.hazardStroke : pal.grid;
+      // Fast fake-bloom outer glow stroke (zero GPU shadowBlur!)
+      ctx.lineWidth = (isCrazyHalf ? 7.0 : 5.0) + beat * 3.0;
+      ctx.globalAlpha = (isWPass ? 0.16 : 0.11) + beat * (isCrazyHalf ? 0.14 : 0.06);
+      ctx.stroke();
+      // Crisp bright wireframe stroke
+      ctx.lineWidth = isCrazyHalf ? 2.1 : 1.5;
+      ctx.globalAlpha = (isWPass ? 0.55 : 0.38) + beat * (isCrazyHalf ? 0.3 : 0.14);
       ctx.stroke();
     }
-    ctx.shadowBlur = 0;
 
     // 5. Audio-Reactive Horizon Equalizer Bars
     const spectrum = this.audio.getSpectrum();
@@ -1635,15 +1643,17 @@ export class SynthRenderer {
       ctx.stroke();
     }
 
-    // Bright glowing top ground horizon beam
-    ctx.globalAlpha = 1;
+    // Bright glowing top ground horizon beam (fast fake-bloom, zero GPU shadowBlur!)
     ctx.strokeStyle = pal.groundLine;
-    ctx.lineWidth = 3.2;
-    ctx.shadowColor = pal.groundLine;
-    ctx.shadowBlur = 14 + beat * 10;
+    ctx.globalAlpha = 0.26 + beat * 0.14;
+    ctx.lineWidth = 9 + beat * 4;
     ctx.beginPath();
     ctx.moveTo(0, floorY);
     ctx.lineTo(this.width, floorY);
+    ctx.stroke();
+
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 3.2;
     ctx.stroke();
 
     ctx.restore();
@@ -1797,12 +1807,14 @@ export class SynthRenderer {
     ctx.globalAlpha = 0.32;
     ctx.strokeRect(sx + 5, sy + 5, Math.max(0, sw - 10), Math.max(0, sh - 10));
 
-    // Glowing neon top landing highlight (makes safe top surface super obvious!)
-    ctx.globalAlpha = 1;
+    // Glowing neon outline (fast 2-pass fake-bloom — zero per-block shadowBlur!)
     ctx.strokeStyle = pal.squareStroke;
+    ctx.globalAlpha = 0.22 + beat * 0.1;
+    ctx.lineWidth = 5.4;
+    ctx.strokeRect(sx + 1, sy + 1, sw - 2, sh - 2);
+
+    ctx.globalAlpha = 1;
     ctx.lineWidth = 2.4;
-    ctx.shadowColor = pal.squareStroke;
-    ctx.shadowBlur = 10 + beat * 6;
     ctx.strokeRect(sx + 1, sy + 1, sw - 2, sh - 2);
 
     // Bright top cap strip on non-tunnel blocks
@@ -1824,30 +1836,28 @@ export class SynthRenderer {
     const tipY = syBase - sh;
 
     ctx.save();
-    ctx.shadowColor = pal.hazardStroke;
-    ctx.shadowBlur = 12 + beat * 7;
-
     ctx.beginPath();
     ctx.moveTo(sx + 2, syBase);
     ctx.lineTo(tipX, tipY);
     ctx.lineTo(sx + sw - 2, syBase);
     ctx.closePath();
 
-    const grad = ctx.createLinearGradient(tipX, tipY, tipX, syBase);
-    grad.addColorStop(0, pal.hazardStroke);
-    grad.addColorStop(0.55, pal.hazardFill);
-    grad.addColorStop(1, '#120312');
-    ctx.fillStyle = grad;
+    ctx.fillStyle = pal.hazardFill;
     ctx.fill();
 
+    // Fast fake-bloom outer glow + sharp neon outline (zero GPU shadowBlur!)
     ctx.strokeStyle = pal.hazardStroke;
+    ctx.globalAlpha = 0.24 + beat * 0.12;
+    ctx.lineWidth = 5.6;
+    ctx.stroke();
+
+    ctx.globalAlpha = 1;
     ctx.lineWidth = 2.4;
     ctx.stroke();
 
     // Inner razor highlight pointing to the tip
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(255,255,255,0.68)';
+    ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.moveTo(tipX, tipY + 6);
     ctx.lineTo(tipX, syBase - 5);
@@ -1865,24 +1875,29 @@ export class SynthRenderer {
     const tipX = sx + sw * 0.5;
 
     ctx.save();
-    ctx.shadowColor = pal.hazardStroke;
-    ctx.shadowBlur = 12 + beat * 7;
-
     ctx.beginPath();
     ctx.moveTo(sx + 2, syBase);
     ctx.lineTo(tipX, syTip);
     ctx.lineTo(sx + sw - 2, syBase);
     ctx.closePath();
 
-    const grad = ctx.createLinearGradient(tipX, syTip, tipX, syBase);
-    grad.addColorStop(0, pal.hazardStroke);
-    grad.addColorStop(0.6, pal.hazardFill);
-    grad.addColorStop(1, '#120312');
-    ctx.fillStyle = grad;
+    ctx.fillStyle = pal.hazardFill;
     ctx.fill();
 
     ctx.strokeStyle = pal.hazardStroke;
+    ctx.globalAlpha = 0.24 + beat * 0.12;
+    ctx.lineWidth = 5.6;
+    ctx.stroke();
+
+    ctx.globalAlpha = 1;
     ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(tipX, syBase + 5);
+    ctx.lineTo(tipX, syTip - 6);
     ctx.stroke();
     ctx.restore();
   }
@@ -1894,8 +1909,6 @@ export class SynthRenderer {
 
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.shadowColor = pal.hazardStroke;
-    ctx.shadowBlur = 14 + beat * 8;
 
     ctx.beginPath();
     ctx.moveTo(0, -r);
@@ -1906,7 +1919,13 @@ export class SynthRenderer {
 
     ctx.fillStyle = pal.hazardFill;
     ctx.fill();
+
     ctx.strokeStyle = pal.hazardStroke;
+    ctx.globalAlpha = 0.26 + beat * 0.12;
+    ctx.lineWidth = 6.2;
+    ctx.stroke();
+
+    ctx.globalAlpha = 1;
     ctx.lineWidth = 2.6;
     ctx.stroke();
 

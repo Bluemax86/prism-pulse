@@ -1,4 +1,4 @@
-import { ENTITY, SPEED_MODES } from './constants.js?v=2';
+import { ENTITY, SPEED_MODES } from './constants.js?v=3';
 
 // Palette presets that levels & color-shift gates transition between smoothly
 export const PALETTES = {
